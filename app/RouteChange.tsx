@@ -42,6 +42,9 @@ export function RouteChange() {
   useEffect(() => removeStaleTags(location), [location]);
 
   useEffect(() => {
+    if (view !== getCurrentView(window.location.pathname)) {
+      return; // The site is already on its way to another view.
+    }
     if (window.history.state === OPENING_VIEW) {
       // Coming back to this view later is a change like any other.
       window.history.replaceState(null, "");
