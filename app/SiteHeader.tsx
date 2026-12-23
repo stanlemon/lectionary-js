@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 
 import { createLocalDate, isSameDay } from "../lib/date";
 import { getSunday } from "./churchYear";
+import { getCurrentView } from "./currentView";
 import { addDays, formatDatePath, formatMonthPath } from "./dateFormatting";
 import {
   LECTIONARY_1YR,
@@ -96,14 +97,6 @@ function getDateInView(location: string): Date {
   }
   const sunday = getSunday(first);
   return isSameDay(sunday, first) ? first : addDays(sunday, 7);
-}
-
-function getCurrentView(location: string): "calendar" | "year" | null {
-  if (location.startsWith("/church-year")) {
-    return "year";
-  }
-  const isDay = /^\/(?:today|\d+\/\d+\/\d+)/.test(location);
-  return isDay ? null : "calendar";
 }
 
 export function SiteHeader() {

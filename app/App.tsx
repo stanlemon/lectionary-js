@@ -6,6 +6,7 @@ import ChurchYear from "./ChurchYear";
 import Day from "./Day";
 import { LectionaryProvider } from "./LectionaryContext";
 import { getLastView, YEAR_VIEW } from "./lastView";
+import { RouteChange } from "./RouteChange";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 
 function Home() {
@@ -23,6 +24,7 @@ export function App({ ssrPath }: { ssrPath?: string }) {
   return (
     <LectionaryProvider>
       <Router ssrPath={ssrPath}>
+        <RouteChange />
         <SiteHeader />
         <Switch>
           <Route path="/church-year/:year?/:month?/:day?">

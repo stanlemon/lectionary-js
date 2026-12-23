@@ -371,11 +371,6 @@ export default function Day({
     document.title = title;
   }, [title]);
 
-  // Start at the top, not at the calendar's scroll position.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
   return (
     <main className="day">
       <Hero day={day} loader={loader} />

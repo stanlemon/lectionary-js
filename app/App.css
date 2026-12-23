@@ -110,7 +110,7 @@ body {
 }
 
 /* A static page has the 1-year readings, in the layout for wide screens. */
-.prefers-3yr .static-page {
+.app-loading.prefers-3yr .static-page {
   visibility: hidden;
 }
 
@@ -1271,8 +1271,8 @@ body:has(.church-year) {
 /* Compact layout: keep this width in step with useMediaQuery.ts ----------- */
 
 @media screen and (max-width: 900px) {
-  .static-page .month-grid,
-  .static-page .church-year {
+  .app-loading .static-page .month-grid,
+  .app-loading .static-page .church-year {
     visibility: hidden;
   }
 

@@ -16,12 +16,27 @@
 		<link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 		<script>
-			// Static pages show the 1-year readings. Hide them from 3-year readers.
-			try {
-				if (localStorage.getItem("lectionary-type") === "3yr") {
-					document.documentElement.classList.add("prefers-3yr");
-				}
-			} catch {}
+			// Until the app replaces a static page, hide what it will change: the
+			// layout for wide screens, and the readings if the reader uses the 3-year.
+			{
+				const { classList } = document.documentElement;
+				classList.add("app-loading");
+				try {
+					if (localStorage.getItem("lectionary-type") === "3yr") {
+						classList.add("prefers-3yr");
+					}
+				} catch {}
+				// If the app fails to load, the static page is all there is.
+				addEventListener(
+					"error",
+					({ target }) => {
+						if (target instanceof HTMLScriptElement) {
+							classList.remove("app-loading");
+						}
+					},
+					true
+				);
+			}
 		</script>
 	</head>
 	<body>

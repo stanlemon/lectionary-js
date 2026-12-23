@@ -143,4 +143,24 @@ describe("App", () => {
       ).toHaveAttribute("href", `/church-year/${sunday}/`);
     }
   );
+
+  it("starts a day at the top, but not the first page", () => {
+    renderAt("/2026/12/20/");
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(getTabs().getByRole("link", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("link", { name: /December 25, 2026/ }));
+    expect(window.scrollTo).toHaveBeenCalledOnce();
+  });
+
+  it("drops the static page's address after moving to another page", () => {
+    const canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    canonical.href = "https://lectionary.stanlemon.com/2026/12/20/";
+    document.head.append(canonical);
+
+    renderAt("/2026/12/20/");
+    expect(canonical).toBeInTheDocument();
+    fireEvent.click(getTabs().getByRole("link", { name: "Calendar" }));
+    expect(canonical).not.toBeInTheDocument();
+  });
 });

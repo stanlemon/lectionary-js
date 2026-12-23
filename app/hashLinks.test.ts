@@ -10,6 +10,15 @@ describe("followHashLinks", () => {
     expect(window.location.hash).toBe("");
   });
 
+  it.each(["/#//2026/12/20/", "/#/\\2026/12/20/"])(
+    "keeps %s on this site",
+    (address) => {
+      window.history.replaceState(null, "", address);
+      followHashLinks();
+      expect(window.location.pathname).toBe("/2026/12/20/");
+    }
+  );
+
   it("follows an old address after loading, and leaves other hashes", () => {
     followHashLinks();
     window.history.replaceState(null, "", "/2026/12/#/church-year/2026/12/20/");

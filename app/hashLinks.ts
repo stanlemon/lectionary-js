@@ -1,8 +1,10 @@
 import { navigate } from "wouter/use-browser-location";
 
 function openHashPath(): void {
-  if (window.location.hash.startsWith("#/")) {
-    navigate(window.location.hash.slice(1), { replace: true });
+  const { hash } = window.location;
+  if (hash.startsWith("#/")) {
+    // Two leading slashes would name another site.
+    navigate(hash.replace(/^#[/\\]+/, "/"), { replace: true });
   }
 }
 
