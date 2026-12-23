@@ -24,6 +24,7 @@ import {
   getPassages,
   type LiturgicalDay,
 } from "./liturgicalDay";
+import { getChurchYearPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
 import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
 import { Wheel } from "./Wheel";
@@ -74,7 +75,7 @@ function WeekSummary({ week }: { week: ChurchWeek }) {
     <>
       <div aria-live="polite">
         <div className="week-date">
-          <span>{formatFullDate(sunday.date)}</span>
+          <time dateTime={sunday.key}>{formatFullDate(sunday.date)}</time>
           <span className="color-label">
             <ColorDot color={sunday.color} />
             {getColorName(sunday.color)}
@@ -161,7 +162,7 @@ export default function ChurchYear({ date }: { date: Date }) {
   const week = year.weeks[selected];
 
   useEffect(() => {
-    document.title = `Church year ${adventYear}–${adventYear + 1} · Lutheran Lectionary`;
+    document.title = getChurchYearPageTitle(adventYear);
   }, [adventYear]);
 
   function select(next: Date) {

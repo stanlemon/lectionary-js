@@ -20,7 +20,6 @@ import {
   getBriefTitle,
   getColorName,
   getEsvUrl,
-  getFullTitle,
   getHeading,
   getLiturgicalDay,
   type LiturgicalDay,
@@ -28,7 +27,9 @@ import {
   type Reading,
 } from "./liturgicalDay";
 import { ProperText } from "./ProperText";
+import { getDayPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
+import { useIsStaticPage } from "./StaticPage";
 import { getWedgePath, type WheelShape } from "./wheelGeometry";
 
 type HeadingLevel = 2 | 3;
@@ -141,7 +142,9 @@ function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
           sunday={sunday}
         />
       ))}
-      <div className="hero-date">{formatFullDate(day.date)}</div>
+      <time className="hero-date" dateTime={day.key}>
+        {formatFullDate(day.date)}
+      </time>
       <h1 className={getTitleSize(heading)}>{heading}</h1>
       <div className="hero-details">
         {detail && <span className="detail">{detail}</span>}
@@ -282,20 +285,23 @@ function ObservancePropers({
   observance: Observance;
   level: HeadingLevel;
 }) {
+  // Static pages give the references, but not the texts of the propers.
+  const isStaticPage = useIsStaticPage();
+  const texts = isStaticPage
+    ? []
+    : observance.propers.filter(({ type }) => textTypes.has(type));
   return (
     <>
       <ReadingCards level={level} readings={observance.readings} />
-      {observance.propers
-        .filter(({ type }) => textTypes.has(type))
-        .map(({ type, text }) => (
-          <ProperSection
-            key={type}
-            level={level}
-            title={properNames.get(type) ?? ""}
-          >
-            <ProperText text={String(text)} />
-          </ProperSection>
-        ))}
+      {texts.map(({ type, text }) => (
+        <ProperSection
+          key={type}
+          level={level}
+          title={properNames.get(type) ?? ""}
+        >
+          <ProperText text={String(text)} />
+        </ProperSection>
+      ))}
     </>
   );
 }
@@ -334,10 +340,11 @@ function DailyReadings({ day }: { day: LiturgicalDay }) {
 }
 
 function PlainWeekday({ day }: { day: LiturgicalDay }) {
+  const isStaticPage = useIsStaticPage();
   return (
     <>
       <ReadingCards level={2} readings={day.dailyReadings} />
-      {day.sundayCollect && (
+      {day.sundayCollect && !isStaticPage && (
         <ProperSection level={2} title="Collect">
           <ProperText text={day.sundayCollect} />
         </ProperSection>
@@ -358,16 +365,11 @@ export default function Day({
   const { loader } = useLectionary();
   const day = getLiturgicalDay(loader, createLocalDate(year, month, dayProp));
   const [primary, ...others] = day.observances;
-  const title = getFullTitle(day);
+  const title = getDayPageTitle(day);
 
   useEffect(() => {
-    document.title = `${title} · Lutheran Lectionary`;
+    document.title = title;
   }, [title]);
-
-  // Start at the top, not at the calendar's scroll position.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   return (
     <main className="day">

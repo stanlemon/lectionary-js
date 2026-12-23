@@ -7,6 +7,7 @@ node_modules
 
 ## Compiled assets
 dist
+.ssr
 
 ## Test reports
 coverage

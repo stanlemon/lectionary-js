@@ -1,10 +1,4 @@
-import "@fontsource-variable/ysabeau-office/wght.css";
-import "@fontsource-variable/ysabeau-office/wght-italic.css";
-import "./App.css";
-
-import { createRoot } from "react-dom/client";
 import { Redirect, Route, Router, Switch } from "wouter";
-import { useHashLocation } from "wouter/use-hash-location";
 
 import { createLocalDate } from "../lib/date";
 import Calendar from "./Calendar";
@@ -12,23 +6,25 @@ import ChurchYear from "./ChurchYear";
 import Day from "./Day";
 import { LectionaryProvider } from "./LectionaryContext";
 import { getLastView, YEAR_VIEW } from "./lastView";
+import { RouteChange } from "./RouteChange";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 
 function Home() {
   const today = new Date();
   return getLastView() === YEAR_VIEW ? (
-    <Redirect replace to="/church-year" />
+    <Redirect replace to="/church-year/" />
   ) : (
     <Calendar year={today.getFullYear()} month={today.getMonth() + 1} />
   );
 }
 
-export function App() {
+export function App({ ssrPath }: { ssrPath?: string }) {
   const today = new Date();
 
   return (
     <LectionaryProvider>
-      <Router hook={useHashLocation}>
+      <Router ssrPath={ssrPath}>
+        <RouteChange />
         <SiteHeader />
         <Switch>
           <Route path="/church-year/:year?/:month?/:day?">
@@ -65,9 +61,4 @@ export function App() {
       </Router>
     </LectionaryProvider>
   );
-}
-
-const container = document.getElementById("root");
-if (container) {
-  createRoot(container).render(<App />);
 }

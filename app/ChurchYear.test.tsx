@@ -11,7 +11,7 @@ import { vi } from "vitest";
 import { App } from "./App";
 
 function renderYear(path: string) {
-  window.location.hash = `#/church-year${path}`;
+  window.history.replaceState(null, "", `/church-year${path}`);
   return render(<App />);
 }
 
@@ -21,7 +21,7 @@ function getSelectedWeek() {
 
 async function expectWeek(path: string, title: string) {
   await waitFor(() =>
-    expect(window.location.hash).toBe(`#/church-year/${path}/`)
+    expect(window.location.pathname).toBe(`/church-year/${path}/`)
   );
   expect(
     await screen.findByRole("heading", { level: 1, name: title })
@@ -50,7 +50,7 @@ describe("ChurchYear", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/");
   });
 
   it.each([
@@ -79,7 +79,7 @@ describe("ChurchYear", () => {
     expect(days[3]).toHaveTextContent("Also Annunciation of our Lord");
     expect(within(days[3]).getByRole("link")).toHaveAttribute(
       "href",
-      "#/2027/03/25/"
+      "/2027/03/25/"
     );
   });
 
@@ -116,7 +116,7 @@ describe("ChurchYear", () => {
     await expectWeek("2026/11/29", "Ad Te Levavi");
     press("End");
     await waitFor(() =>
-      expect(window.location.hash).toBe("#/church-year/2027/11/21/")
+      expect(window.location.pathname).toBe("/church-year/2027/11/21/")
     );
   });
 
@@ -124,7 +124,7 @@ describe("ChurchYear", () => {
     renderYear("/2026/12/20/");
     press("a");
     fireEvent.keyDown(getSelectedWeek(), { key: "ArrowLeft", altKey: true });
-    expect(window.location.hash).toBe("#/church-year/2026/12/20/");
+    expect(window.location.pathname).toBe("/church-year/2026/12/20/");
   });
 
   it("changes lectionary without losing the week", async () => {

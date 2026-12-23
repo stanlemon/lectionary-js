@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { App } from "./App";
 
 function renderAt(path: string) {
-  window.location.hash = `#${path}`;
+  window.history.replaceState(null, "", path);
   return render(<App />);
 }
 
@@ -16,7 +16,7 @@ describe("App", () => {
   beforeEach(() => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     localStorage.clear();
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/");
   });
 
   afterEach(() => {
@@ -136,11 +136,31 @@ describe("App", () => {
       renderAt(path);
       expect(getTabs().getByRole("link", { name: "Calendar" })).toHaveAttribute(
         "href",
-        `#/${month}/`
+        `/${month}/`
       );
       expect(
         getTabs().getByRole("link", { name: "Church year" })
-      ).toHaveAttribute("href", `#/church-year/${sunday}/`);
+      ).toHaveAttribute("href", `/church-year/${sunday}/`);
     }
   );
+
+  it("starts a day at the top, but not the first page", () => {
+    renderAt("/2026/12/20/");
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(getTabs().getByRole("link", { name: "Calendar" }));
+    fireEvent.click(screen.getByRole("link", { name: /December 25, 2026/ }));
+    expect(window.scrollTo).toHaveBeenCalledOnce();
+  });
+
+  it("drops the static page's address after moving to another page", () => {
+    const canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    canonical.href = "https://lectionary.stanlemon.com/2026/12/20/";
+    document.head.append(canonical);
+
+    renderAt("/2026/12/20/");
+    expect(canonical).toBeInTheDocument();
+    fireEvent.click(getTabs().getByRole("link", { name: "Calendar" }));
+    expect(canonical).not.toBeInTheDocument();
+  });
 });

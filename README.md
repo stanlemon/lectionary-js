@@ -105,6 +105,8 @@ Build the production app:
 pnpm build
 ```
 
+The build also renders a static page for each month and day of the previous, current and next years, so that search engines and AI assistants can read them.
+
 Run tests:
 
 ```bash
