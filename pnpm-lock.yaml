@@ -201,6 +201,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.9
         version: 2.6.9
+      '@fontsource-variable/ysabeau-office':
+        specifier: 5.3.1
+        version: 5.3.1
       '@testing-library/jest-dom':
         specifier: 8.0.0
         version: 8.0.0(@testing-library/dom@10.4.1)(vitest@5.1.2)
@@ -346,6 +349,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/ysabeau-office@5.3.1':
+    resolution: {integrity: sha512-e29UGn+ZQblGFaZYQPMtODObQ7p3EsNAm2x3B9lQ/8XDM3QbP0rYRfLlXLrv572XeplMxAE6AKEqL7ar/T5oHQ==}
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -1223,6 +1229,8 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource-variable/ysabeau-office@5.3.1': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

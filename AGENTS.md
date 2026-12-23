@@ -70,10 +70,17 @@ The library is the primary artifact. Key pieces:
 
 ### React App (`/app`)
 
-- **`App.tsx`** — Root router (wouter, hash-based). Routes: `/`, `/:year/:month/`, `/:year/:month/:day/`, `/today`.
+- **`App.tsx`** — Root router (wouter, hash-based). Routes: `/`, `/:year/:month/`, `/:year/:month/:day/`, `/today`, and `/church-year/:year?/:month?/:day?`. `/` reopens the last view used (`lastView.ts`, kept in `localStorage`), or the calendar the first time.
 - **`LectionaryContext.tsx`** — Owns the active lectionary type, persists it in `localStorage`, and provides the active loader through React context.
-- **`Calendar.tsx`** — Monthly grid view built from `CalendarBuilder` and the active loader.
-- **`Day.tsx`** — Single-day detail view showing full readings text, including precedence-aware primary, secondary, and daily sections.
+- **`liturgicalDay.ts`** — The model that every view reads days through: titles, color, observances in order of precedence, and readings. Change how a day is described here, not in a view, so that the views keep agreeing.
+- **`churchYear.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
+- **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Compact layouts show a tappable grid and a panel for the selected day.
+- **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings.
+- **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
+- **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
+- **`SiteHeader.tsx`** — Site name, view tabs, lectionary switch, and footer.
+
+The typeface, Ysabeau Office, is self-hosted through `@fontsource-variable/ysabeau-office`. It is a dev dependency because only the app uses it.
 
 ### Data (`/data`)
 
@@ -108,7 +115,7 @@ pull requests, `master`, and Renovate branches. Coverage includes production
 
 - `lib/` — Unit tests for the one-year core. `Week.test.ts` is data-driven from `data/tests.json` and covers 10,000+ date/week combinations from the original PHP implementation.
 - `lib/3year/` — Unit tests for `Series`, `ThreeYear`, `ThreeYearWeek`, and `ThreeYearKeyLoader`.
-- `app/` — React tests for routing, calendar/day rendering, and lectionary toggle behavior.
+- `app/` — React tests for routing, the three views, week navigation, the remembered view, and the lectionary switch. `liturgicalDay.test.tsx` also checks ten years of days in both lectionaries.
 
 ### Key pitfalls
 
@@ -126,23 +133,29 @@ verify Sunday-matching behavior should assert against `0`.
 
 **Three-year Ordinary Time is date-ranged Propers, not Trinity week math.** For three-year work, use `ThreeYearWeek`/`ThreeYearKeyLoader` rather than assuming the one-year `Week` numbering can be reused after Pentecost.
 
+**Compact layouts need a `matchMedia` stub in tests.** jsdom has no `matchMedia`, so components render the desktop layout unless a test stubs it.
+
+**Some weeks lack a number or data.** `Week.getWeek()` returns `null` for a Christmas that falls on a Sunday, and the three-year datasets have no entry for the Second Sunday after Christmas. `liturgicalDay.ts` handles both.
+
 **`App.tsx` is importable in tests** because the `createRoot` mount is guarded by `if (container)`. Import the named `App` export, not the default side-effect module.
 
 ## Styling & Dark Mode
 
-All styles live in `app/App.css`. The app supports `prefers-color-scheme: dark` and must remain fully legible in both light and dark mode across two layout breakpoints:
+All styles live in `app/App.css`. The app supports `prefers-color-scheme: dark` and must remain fully legible in both light and dark mode at every layout:
 
-- **Desktop (≥ 481px)** — full calendar grid with readings inside cells; day detail navigated via route change.
-- **Mobile (≤ 480px)** — compact grid (date number only); selected day shown in a `.day-detail-panel` below the table; footer is fixed to the bottom of the viewport.
+- **Desktop (> 900px)** — full calendar grid with readings inside the cells, and the whole wheel beside the week's panel. Spacing tightens at 1100px.
+- **Compact (≤ 900px)** — tappable date grid with a `.day-panel` for the selected day, and the foot of the wheel above the week's panel. `COMPACT_LAYOUT` in `useMediaQuery.ts` must match this breakpoint, because it also changes the markup.
+- **Phone (≤ 740px)** — two-line site name, tabs on their own row, and everything in one column.
 
-### Dark mode rules
+### Color rules
 
 When adding or changing any color, background, border, or outline:
 
-1. **Always provide a dark mode counterpart.** If a style sets a hardcoded light color (e.g. `color: #000`, `background: #fff`), add an override inside the appropriate `@media (prefers-color-scheme: dark)` block.
-2. **Mobile-specific overrides go in their own block.** Styles scoped to `max-width: 480px` (e.g. `.day-detail-panel` text colors, the fixed footer background, `td.today`/`td.selected` outlines) require a combined `@media only screen and (prefers-color-scheme: dark) and (max-width: 480px)` block — the general dark mode block does not cover them.
-3. **Liturgical color classes need both modes.** Classes like `.white` (used on headings and the parament pill) are set to `color: black` for light mode legibility. Dark mode must invert these (e.g. `color: #fff`). The `.parament-pill-white` similarly inverts to a black background with a white border and white text in dark mode.
-4. **Never rely on inheritance alone.** The `#calendar { color: #000 }` dark mode rule keeps calendar cell text dark (cells have colored backgrounds). Elements outside or overlapping that scope (detail panel, footer, propers view) do not inherit this and must be styled explicitly.
+1. **Use the custom properties** at the top of `App.css`. The dark values are in the `@media (prefers-color-scheme: dark)` block below them. A new property needs a value in both.
+2. **Liturgical colors come in three strengths.** `cloth-*` with `cloth-full` (Sundays and festivals) or `cloth-tint` (weekdays) colors the calendar and panel, and `fill-*` / `stroke-*` colors the wheel, logo, and dots on navy. All seven colors need all three.
+3. **White and black need an edge.** White cloth has gold edges, and in dark mode it is ivory with dark text. White dots on pale and black dots on navy have an outline.
+4. **The header, hero, and wheel stay navy in both modes.** Text on them must not use the page's ink color.
+5. **No default link blue.** Links use the ink color with a soft underline.
 
 ## Key Domain Notes
 

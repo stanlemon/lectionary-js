@@ -9,19 +9,27 @@ export function formatMonthYear(date: Date): string {
   }).format(date);
 }
 
-export function formatLongDate(date: Date): string {
+export function formatFullDate(date: Date): string {
   return new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
     month: "long",
-    day: "2-digit",
+    day: "numeric",
     year: "numeric",
   }).format(date);
 }
 
-export function formatLongDateNoPadding(date: Date): string {
+export function formatWeekdayAndDate(date: Date): string {
   return new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
     month: "long",
     day: "numeric",
-    year: "numeric",
+  }).format(date);
+}
+
+export function formatShortDate(date: Date): string {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
   }).format(date);
 }
 
@@ -35,6 +43,19 @@ export function formatWeekdayName(date: Date): string {
   return new Intl.DateTimeFormat(undefined, {
     weekday: "long",
   }).format(date);
+}
+
+export function formatShortWeekdayName(date: Date): string {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+  }).format(date);
+}
+
+/** "December 20 to 26" or "December 27 to January 2" */
+export function formatDateRange(first: Date, last: Date): string {
+  const lastMonth =
+    first.getMonth() === last.getMonth() ? "" : `${formatMonthName(last)} `;
+  return `${formatMonthName(first)} ${first.getDate()} to ${lastMonth}${last.getDate()}`;
 }
 
 export function formatMonthPath(date: Date): string {

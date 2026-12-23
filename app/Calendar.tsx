@@ -1,349 +1,313 @@
-import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 
-import {
-  CalendarBuilder,
-  type CalendarDay as CalendarDayData,
-} from "../lib/CalendarBuilder";
+import { CalendarBuilder } from "../lib/CalendarBuilder";
 import { createLocalDate, isSameDay } from "../lib/date";
-import type { Proper, ProperDatasetMap } from "../lib/Loader.js";
+import { ChevronIcon } from "./ChevronIcon";
 import {
-  findColor,
-  findPropersByType,
-  getDisplayPropers,
-  getPrecedence,
-  hasReadings,
-} from "../lib/utils";
-import {
-  formatDateKey,
-  formatLongDateNoPadding,
+  addDays,
+  formatDatePath,
+  formatFullDate,
+  formatMonthName,
+  formatMonthPath,
   formatMonthYear,
+  formatShortDate,
+  formatWeekdayAndDate,
 } from "./dateFormatting";
-import { useLectionary } from "./LectionaryContext";
+import { type AppLoader, useLectionary } from "./LectionaryContext";
+import { CALENDAR_VIEW, useRememberView } from "./lastView";
+import {
+  getHeading,
+  getLiturgicalDay,
+  getPassages,
+  type LiturgicalDay,
+} from "./liturgicalDay";
+import { Reference } from "./Reference";
+import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
 
-type MonthLink = {
-  year: number;
-  month: number | string;
-};
-
-type CalendarDayWithPropers = CalendarDayData<ProperDatasetMap>;
-
-type SelectedDayState = {
-  monthKey: string;
-  dayNumber: number;
-};
-
-const weekdayHeaders = [
-  { full: "Sunday", short: "Su" },
-  { full: "Monday", short: "Mo" },
-  { full: "Tuesday", short: "Tu" },
-  { full: "Wednesday", short: "We" },
-  { full: "Thursday", short: "Th" },
-  { full: "Friday", short: "Fr" },
-  { full: "Saturday", short: "Sa" },
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
 ];
 
-function getYearAndMonthLabel({ year, month }: MonthLink): string {
-  return formatMonthYear(createLocalDate(year, month, 1));
+/** Build the month's weeks, filled out with days from the months around it. */
+function getWeeks(
+  loader: AppLoader,
+  year: number,
+  month: number
+): LiturgicalDay[][] {
+  const grid = new CalendarBuilder(year, month).build({
+    load: (date) => getLiturgicalDay(loader, date),
+  });
+  return grid.map((row) => {
+    const firstColumn = row.findIndex((cell) => cell !== null);
+    const first = row[firstColumn]?.date ?? createLocalDate(year, month, 1);
+    return row.map(
+      (cell, column) =>
+        cell?.propers ??
+        getLiturgicalDay(loader, addDays(first, column - firstColumn))
+    );
+  });
 }
 
-function padNumber(v: number): string {
-  if (v < 10) {
-    return `0${v}`;
-  } else {
-    return `${v}`;
-  }
+/** The title of a Sunday or festival. Plain weekdays have none. */
+function getOwnTitle(day: LiturgicalDay): string | undefined {
+  return (
+    day.observances[0]?.title ?? (day.isSunday ? getHeading(day) : undefined)
+  );
 }
 
-function getNextMonth(year: number, month: number): MonthLink {
-  if (month === 12) {
-    return { year: year + 1, month: "01" };
-  } else {
-    return { year, month: padNumber(month + 1) };
-  }
+function getClothClassName(day: LiturgicalDay, isToday: boolean): string {
+  const isFeast = day.isSunday || day.observances.length > 0;
+  return [
+    "cloth",
+    `cloth-${day.color}`,
+    isFeast ? "cloth-full" : "cloth-tint",
+    isToday ? "is-today" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-function getLastMonth(year: number, month: number): MonthLink {
-  if (month === 1) {
-    return { year: year - 1, month: 12 };
-  } else {
-    return { year, month: padNumber(month - 1) };
-  }
+function CalendarCell({
+  day,
+  month,
+  isToday,
+}: {
+  day: LiturgicalDay;
+  month: number;
+  isToday: boolean;
+}) {
+  const { date, observances, commemoration } = day;
+  const [primary, ...others] = observances;
+  const title = getOwnTitle(day);
+  const passages = getPassages(primary?.readings ?? day.dailyReadings);
+
+  return (
+    <Link
+      aria-current={isToday ? "date" : undefined}
+      className={getClothClassName(day, isToday)}
+      to={`/${formatDatePath(date)}/`}
+    >
+      <span className="cell-date">
+        <span className="visually-hidden">{formatFullDate(date)}</span>
+        <span aria-hidden="true">
+          {date.getMonth() + 1 === month
+            ? date.getDate()
+            : formatShortDate(date)}
+        </span>
+        {isToday && <span className="cell-today">Today</span>}
+      </span>
+      {title && <span className="cell-title">{title}</span>}
+      {primary?.detail && <span className="cell-detail">{primary.detail}</span>}
+      {!primary && commemoration && (
+        <span className="cell-detail">{commemoration}</span>
+      )}
+      {others.map(({ title }) => (
+        <span className="cell-also" key={title}>
+          Also {title}
+        </span>
+      ))}
+      <span className="cell-passages">
+        {passages.map((passage) => (
+          <span key={passage}>
+            <Reference text={passage} />
+          </span>
+        ))}
+      </span>
+    </Link>
+  );
 }
 
-function getMonthKey(year: number, month: number): string {
-  return `${year}-${padNumber(month)}`;
-}
-
-function getDayClassName({
-  color,
+function CalendarButton({
+  day,
   isToday,
   isSelected,
+  onSelect,
 }: {
-  color: string;
+  day: LiturgicalDay;
   isToday: boolean;
   isSelected: boolean;
-}): string {
-  return (
-    `highlight-${color}` +
-    (isToday ? " today" : "") +
-    (isSelected ? " selected" : "")
-  );
-}
-
-function getDayNumberClassName({
-  isSunday,
-  hasDisplayedPropers,
-}: {
-  isSunday: boolean;
-  hasDisplayedPropers: boolean;
-}): string | undefined {
-  return (
-    [
-      isSunday ? "sunday-day" : null,
-      hasDisplayedPropers ? "festival-day" : null,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined
-  );
-}
-
-function getReadingSection(
-  propers: Proper[],
-  festivalsPropers: Proper[]
-): {
-  propers: Proper[];
-  id: "festivals" | "lectionary";
-} | null {
-  if (propers.length === 0) {
-    return null;
-  }
-
-  return {
-    propers,
-    id: propers === festivalsPropers ? "festivals" : "lectionary",
-  };
-}
-
-function CalendarDay({
-  day,
-  selectedDay,
-  onSelectDay,
-}: {
-  day: CalendarDayWithPropers | null;
-  selectedDay: CalendarDayWithPropers | null;
-  onSelectDay: (day: CalendarDayWithPropers) => void;
+  onSelect: () => void;
 }) {
-  const isToday = day?.date
-    ? isSameDay(
-        createLocalDate(
-          new Date().getFullYear(),
-          new Date().getMonth() + 1,
-          new Date().getDate()
-        ),
-        day.date
-      )
-    : false;
-  const isSelected =
-    selectedDay?.date && day?.date
-      ? isSameDay(selectedDay.date, day.date)
-      : false;
-
-  if (!day) {
-    return (
-      <td
-        className={getDayClassName({
-          color: "none",
-          isToday,
-          isSelected,
-        })}
-      />
-    );
-  }
-
-  const activeDay = day;
-  const displayPropers = getDisplayPropers({
-    week: activeDay.week,
-    lectionary: activeDay.propers.lectionary,
-    festivals: activeDay.propers.festivals,
-  });
-  const color =
-    findColor(
-      ...displayPropers,
-      activeDay.sunday?.propers.lectionary
-    )?.toLowerCase() ?? "none";
-  const className = getDayClassName({ color, isToday, isSelected });
-  const isSunday = activeDay.date.getDay() === 0;
-  const dayNumberClassName = getDayNumberClassName({
-    isSunday,
-    hasDisplayedPropers: !isSunday && displayPropers.length > 0,
-  });
-  const readingSections = displayPropers
-    .map((propers) => {
-      const section = getReadingSection(propers, activeDay.propers.festivals);
-      return section
-        ? {
-            ...section,
-            summary: findPropersByType(propers, [0, 19, 1, 2]),
-          }
-        : null;
-    })
-    .filter((section) => section !== null);
-  const commemorationTitle = findPropersByType(
-    activeDay.propers.commemorations,
-    [37]
-  )[37]?.text;
-  const dailyPropers = findPropersByType(activeDay.propers.daily, [38, 39]);
-
-  function handleKeyDown(event: KeyboardEvent<HTMLTableCellElement>) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onSelectDay(activeDay);
-    }
-  }
-
+  const title = getOwnTitle(day);
+  const label = `${isToday ? "Today, " : ""}${formatWeekdayAndDate(day.date)}${title ? `, ${title}` : ""}`;
   return (
-    <td
-      className={className}
-      onClick={() => onSelectDay(activeDay)}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
+    <button
+      aria-label={label}
+      aria-pressed={isSelected}
+      className={getClothClassName(day, isToday)}
+      onClick={onSelect}
+      type="button"
     >
-      <div>
-        <h3 className={dayNumberClassName}>{activeDay.date.getDate()}</h3>
-        <div className="day-readings">
-          {readingSections.map(({ id, summary }) => {
-            return (
-              <div key={id}>
-                <h4>{summary[0]?.text}</h4>
-                {summary[19]?.text && <div>Old Test: {summary[19].text}</div>}
-                {summary[1]?.text && <div>Epistle: {summary[1].text}</div>}
-                {summary[2]?.text && <div>Gospel: {summary[2].text}</div>}
-                <br />
-              </div>
-            );
-          })}
-          {commemorationTitle && <h5>{commemorationTitle}</h5>}
-          <div>{dailyPropers[38]?.text}</div>
-          <div>{dailyPropers[39]?.text}</div>
-        </div>
-      </div>
-    </td>
+      {day.date.getDate()}
+    </button>
   );
 }
 
-function DayDetailPanel({
-  selectedDay,
-  year,
+function DayPanel({ day }: { day: LiturgicalDay }) {
+  const [primary, ...others] = day.observances;
+  const title = getOwnTitle(day) ?? day.commemoration ?? getHeading(day);
+  const readings = primary?.readings ?? day.dailyReadings;
+
+  return (
+    <section
+      aria-label="Selected day"
+      aria-live="polite"
+      className={`day-panel cloth cloth-${day.color} cloth-full`}
+    >
+      <div className="day-panel-date">
+        <span>{formatWeekdayAndDate(day.date)}</span>
+        {primary?.detail && <strong>{primary.detail}</strong>}
+      </div>
+      <h2>{title}</h2>
+      {others.map((observance) => (
+        <div className="day-panel-also" key={observance.title}>
+          Also {observance.title}
+        </div>
+      ))}
+      <dl>
+        {readings.map(({ type, label, text }) => (
+          <div key={type}>
+            <dt>{label}</dt>
+            <dd>
+              <Reference text={text} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <Link className="day-panel-link" to={`/${formatDatePath(day.date)}/`}>
+        Open the full propers
+      </Link>
+    </section>
+  );
+}
+
+function MonthLink({
+  date,
+  className,
+  children,
+}: {
+  date: Date;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      aria-label={formatMonthYear(date)}
+      className={className}
+      to={`/${formatMonthPath(date)}/`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function MonthNavigation({
+  first,
+  isCompact,
+}: {
+  first: Date;
+  isCompact: boolean;
+}) {
+  const previous = addDays(first, -1);
+  const next = createLocalDate(first.getFullYear(), first.getMonth() + 2, 1);
+  const className = isCompact ? "icon-button" : "pill";
+
+  return (
+    <nav aria-label="Month" className="month-navigation">
+      <MonthLink className={className} date={previous}>
+        {isCompact ? (
+          <ChevronIcon direction="left" />
+        ) : (
+          formatMonthName(previous)
+        )}
+      </MonthLink>
+      {!isCompact && (
+        <Link className="pill" to={`/${formatMonthPath(new Date())}/`}>
+          Today
+        </Link>
+      )}
+      <MonthLink className={className} date={next}>
+        {isCompact ? <ChevronIcon direction="right" /> : formatMonthName(next)}
+      </MonthLink>
+    </nav>
+  );
+}
+
+function CompactMonth({ weeks }: { weeks: LiturgicalDay[][] }) {
+  const today = new Date();
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const days = weeks.flat();
+  const middle = days[Math.floor(days.length / 2)].date;
+  const inMonth = days.filter(
+    ({ date }) => date.getMonth() === middle.getMonth()
+  );
+  const selectedDay =
+    days.find(({ key }) => key === selectedKey) ??
+    inMonth.find(({ date }) => isSameDay(date, today)) ??
+    inMonth.find(({ isSunday }) => isSunday) ??
+    days[0];
+
+  return (
+    <div className="compact-month">
+      <div className="compact-grid">
+        <div aria-hidden="true" className="compact-weekdays">
+          {WEEKDAYS.map((weekday) => (
+            <span key={weekday}>{weekday.charAt(0)}</span>
+          ))}
+        </div>
+        {weeks.map((week) => (
+          <div className="compact-week" key={week[0].key}>
+            {week.map((day) => (
+              <CalendarButton
+                day={day}
+                isSelected={day === selectedDay}
+                isToday={isSameDay(day.date, today)}
+                key={day.key}
+                onSelect={() => setSelectedKey(day.key)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <DayPanel day={selectedDay} />
+    </div>
+  );
+}
+
+function FullMonth({
+  weeks,
   month,
 }: {
-  selectedDay: CalendarDayWithPropers | null;
-  year: number;
+  weeks: LiturgicalDay[][];
   month: number;
 }) {
-  if (!selectedDay) {
-    return <div className="day-detail-panel" />;
-  }
-
-  const { date, propers, sunday } = selectedDay;
-  const { primary, secondary } = getPrecedence({
-    week: selectedDay.week,
-    lectionary: propers.lectionary,
-    festivals: propers.festivals,
-  });
-  const primaryTitle = findPropersByType(primary, [0])[0]?.text;
-  const sundayTitle = findPropersByType(sunday?.propers.lectionary, [0])[0]
-    ?.text;
-  const title = primaryTitle || sundayTitle;
-
-  const detailSections: {
-    key: string;
-    label: string | null | undefined;
-    propers: Proper[];
-  }[] = [];
-  const secondarySummary = findPropersByType(secondary, [0, 19, 38]);
-  const secondaryTitle =
-    typeof secondarySummary[0]?.text === "string"
-      ? secondarySummary[0].text
-      : undefined;
-  const primarySummary = findPropersByType(primary, [0, 19, 38]);
-
-  if (hasReadings(primary)) {
-    detailSections.push({
-      key: String(
-        primarySummary[0]?.text ||
-          primarySummary[19]?.text ||
-          primarySummary[38]?.text ||
-          "primary"
-      ),
-      label: null,
-      propers: primary,
-    });
-  }
-
-  if (hasReadings(secondary)) {
-    detailSections.push({
-      key: String(
-        secondaryTitle ||
-          secondarySummary[19]?.text ||
-          secondarySummary[38]?.text ||
-          "secondary"
-      ),
-      label: secondaryTitle,
-      propers: secondary,
-    });
-  }
-
-  if (detailSections.length === 0) {
-    const fallbackPropers =
-      propers.daily.length > 0
-        ? propers.daily
-        : (sunday?.propers.lectionary ?? []);
-    const fallbackSummary = findPropersByType(fallbackPropers, [38, 19]);
-    detailSections.push({
-      key: String(
-        fallbackSummary[38]?.text || fallbackSummary[19]?.text || "fallback"
-      ),
-      label: null,
-      propers: fallbackPropers,
-    });
-  }
-
-  const dateLabel = formatLongDateNoPadding(date);
-
+  const today = new Date();
   return (
-    <div className="day-detail-panel">
-      <div className="day-detail-date">{dateLabel}</div>
-      <div className="day-detail-title">{title}</div>
-      <div className="day-detail-readings">
-        {detailSections.map(({ key, label, propers: section }, index) => {
-          const sectionPropers = findPropersByType(section, [19, 1, 2, 38, 39]);
-          const ot = sectionPropers[19]?.text;
-          const epistle = sectionPropers[1]?.text;
-          const gospel = sectionPropers[2]?.text;
-          const daily1 = sectionPropers[38]?.text;
-          const daily2 = sectionPropers[39]?.text;
-
-          return (
-            <div key={key}>
-              {index > 0 && <br />}
-              {label && <div className="day-detail-title">{label}</div>}
-              {ot && <div>Old Test: {ot}</div>}
-              {epistle && <div>Epistle: {epistle}</div>}
-              {gospel && <div>Gospel: {gospel}</div>}
-              {daily1 && <div>{daily1}</div>}
-              {daily2 && <div>{daily2}</div>}
-            </div>
-          );
-        })}
+    <div className="month-grid">
+      <div aria-hidden="true" className="month-weekdays">
+        {WEEKDAYS.map((weekday) => (
+          <span key={weekday}>{weekday}</span>
+        ))}
       </div>
-      <Link
-        className="day-detail-link"
-        to={`/${year}/${month}/${date.getDate()}/`}
-      >
-        View full readings →
-      </Link>
+      {weeks.map((week) => (
+        <div className="month-week" key={week[0].key}>
+          {week.map((day) => (
+            <CalendarCell
+              day={day}
+              isToday={isSameDay(day.date, today)}
+              key={day.key}
+              month={month}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -357,98 +321,31 @@ export default function Calendar({
 }) {
   const year = parseInt(String(yearProp), 10);
   const month = parseInt(String(monthProp), 10);
-  const monthKey = getMonthKey(year, month);
-  const [selectedDayState, setSelectedDayState] =
-    useState<SelectedDayState | null>(null);
   const { loader } = useLectionary();
-
-  const grid = useMemo(() => {
-    const builder = new CalendarBuilder(year, month);
-    return builder.build(loader);
-  }, [year, month, loader]);
-
-  const selectedDay =
-    selectedDayState?.monthKey === monthKey
-      ? (grid
-          .flat()
-          .find((d) => d?.date?.getDate() === selectedDayState.dayNumber) ??
-        null)
-      : null;
-  const previousMonth = getLastMonth(year, month);
-  const nextMonth = getNextMonth(year, month);
+  const isCompact = useMediaQuery(COMPACT_LAYOUT);
+  const first = createLocalDate(year, month, 1);
+  const title = formatMonthYear(first);
+  const weeks = useMemo(
+    () => getWeeks(loader, year, month),
+    [loader, year, month]
+  );
+  useRememberView(CALENDAR_VIEW);
 
   useEffect(() => {
-    document.title = `${getYearAndMonthLabel({ year, month })} · Lutheran Lectionary`;
-  }, [year, month]);
-
-  useEffect(() => {
-    function handleResize() {
-      if (window.innerWidth > 480) {
-        setSelectedDayState(null);
-      }
-    }
-
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
-
-  function selectDay(day: CalendarDayWithPropers) {
-    if (window.innerWidth <= 480) {
-      setSelectedDayState({ monthKey, dayNumber: day.date.getDate() });
-    } else {
-      window.location.hash = `/${year}/${month}/${day.date.getDate()}/`;
-    }
-  }
-
-  if (!grid) {
-    return <div />;
-  }
+    document.title = `${title} · Lutheran Lectionary`;
+  }, [title]);
 
   return (
-    <div id="calendar">
-      <nav>
-        <Link to={`/${Object.values(previousMonth).join("/")}/`}>
-          &laquo; {getYearAndMonthLabel(previousMonth)}
-        </Link>
-        <h2>{getYearAndMonthLabel({ year, month })}</h2>
-        <Link to={`/${Object.values(nextMonth).join("/")}/`}>
-          {getYearAndMonthLabel(nextMonth)} &raquo;
-        </Link>
-      </nav>
-      <table>
-        <thead>
-          <tr>
-            {weekdayHeaders.map(({ full, short }) => (
-              <th key={full}>
-                <span className="weekday-label-full">{full}</span>
-                <span className="weekday-label-short">{short}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.map((week) => {
-            const firstDay = week.find((d) => d?.date);
-            return (
-              <tr key={firstDay ? formatDateKey(firstDay.date) : "empty"}>
-                {week.map((day, weekDay) => (
-                  <CalendarDay
-                    day={day}
-                    key={
-                      day?.date ? formatDateKey(day.date) : `empty-${weekDay}`
-                    }
-                    onSelectDay={selectDay}
-                    selectedDay={selectedDay}
-                  />
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <DayDetailPanel month={month} selectedDay={selectedDay} year={year} />
-    </div>
+    <main className="calendar">
+      <div className="calendar-heading">
+        <h1 aria-live="polite">{title}</h1>
+        <MonthNavigation first={first} isCompact={isCompact} />
+      </div>
+      {isCompact ? (
+        <CompactMonth key={title} weeks={weeks} />
+      ) : (
+        <FullMonth month={month} weeks={weeks} />
+      )}
+    </main>
   );
 }

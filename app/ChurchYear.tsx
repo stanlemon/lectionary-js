@@ -1,0 +1,203 @@
+import { useEffect, useMemo } from "react";
+import { Link, useLocation } from "wouter";
+
+import { ColorDot } from "./ColorDot";
+import {
+  type ChurchWeek,
+  getAdventYear,
+  getChurchYear,
+  getSunday,
+} from "./churchYear";
+import {
+  addDays,
+  formatDateKey,
+  formatDatePath,
+  formatDateRange,
+  formatFullDate,
+  formatShortWeekdayName,
+} from "./dateFormatting";
+import { useLectionary } from "./LectionaryContext";
+import { useRememberView, YEAR_VIEW } from "./lastView";
+import {
+  getColorName,
+  getListTitle,
+  getPassages,
+  type LiturgicalDay,
+} from "./liturgicalDay";
+import { Reference } from "./Reference";
+import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
+import { Wheel } from "./Wheel";
+
+function WeekdayRow({ day }: { day: LiturgicalDay }) {
+  const [primary, ...others] = day.observances;
+  const title = primary ? getListTitle(primary) : day.commemoration;
+  const passages = getPassages(primary?.readings ?? day.dailyReadings);
+
+  return (
+    <li>
+      <Link className="week-day" to={`/${formatDatePath(day.date)}/`}>
+        <span className="week-day-date">
+          <span>{formatShortWeekdayName(day.date)}</span>{" "}
+          <span>{day.date.getDate()}</span>
+        </span>
+        <span>
+          {title && (
+            <span className="week-day-title">
+              <span>{title}</span>
+              {primary && <ColorDot color={primary.color} />}
+            </span>
+          )}
+          {others.map((observance) => (
+            <span className="week-day-also" key={observance.fullTitle}>
+              Also {observance.title}
+            </span>
+          ))}
+          <span className="week-day-passages">
+            {passages.map((passage, i) => (
+              <span key={passage}>
+                {passage}
+                {i < passages.length - 1 && ","}
+              </span>
+            ))}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function WeekSummary({ week }: { week: ChurchWeek }) {
+  const { sunday, title } = week;
+  const [primary, ...others] = sunday.observances;
+
+  return (
+    <>
+      <div aria-live="polite">
+        <div className="week-date">
+          <span>{formatFullDate(sunday.date)}</span>
+          <span className="color-label">
+            <ColorDot color={sunday.color} />
+            {getColorName(sunday.color)}
+          </span>
+        </div>
+        <h1>
+          <Link to={`/${formatDatePath(sunday.date)}/`}>{title}</Link>
+        </h1>
+        {primary?.detail && <div className="detail">{primary.detail}</div>}
+        {others.map((observance) => (
+          <div className="week-also" key={observance.fullTitle}>
+            Also {observance.title}
+          </div>
+        ))}
+      </div>
+      <dl className="week-readings">
+        {(primary?.readings ?? sunday.dailyReadings).map(
+          ({ type, label, text }) => (
+            <div key={type}>
+              <dt>{label}</dt>
+              <dd>
+                <Reference text={text} />
+              </dd>
+            </div>
+          )
+        )}
+      </dl>
+      <ol className="week-days">
+        {week.days.slice(1).map((day) => (
+          <WeekdayRow day={day} key={day.key} />
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function WeekButtons({
+  isCompact,
+  onTurn,
+  onToday,
+}: {
+  isCompact: boolean;
+  onTurn: (weeks: number) => void;
+  onToday: () => void;
+}) {
+  const buttons = [
+    { name: "Previous", onClick: () => onTurn(-1) },
+    { name: "Next", onClick: () => onTurn(1) },
+    { name: "This", onClick: onToday },
+  ];
+  const [previous, next, thisWeek] = buttons.map(({ name, onClick }) => (
+    <button
+      aria-label={`${name} week`}
+      className="pill"
+      key={name}
+      onClick={onClick}
+      type="button"
+    >
+      {isCompact && name !== "This" ? name : `${name} week`}
+    </button>
+  ));
+  return (
+    <div className="week-buttons">
+      {isCompact ? [previous, thisWeek, next] : [previous, next, thisWeek]}
+    </div>
+  );
+}
+
+export default function ChurchYear({ date }: { date: Date }) {
+  const { loader, lectionaryType } = useLectionary();
+  const [, navigate] = useLocation();
+  const isCompact = useMediaQuery(COMPACT_LAYOUT);
+  useRememberView(YEAR_VIEW);
+
+  const sunday = getSunday(date);
+  const adventYear = getAdventYear(sunday);
+  const year = useMemo(
+    () => getChurchYear(loader, lectionaryType, adventYear),
+    [loader, lectionaryType, adventYear]
+  );
+  const selected = year.weeks.findIndex(
+    ({ key }) => key === formatDateKey(sunday)
+  );
+  const week = year.weeks[selected];
+
+  useEffect(() => {
+    document.title = `Church year ${adventYear}–${adventYear + 1} · Lutheran Lectionary`;
+  }, [adventYear]);
+
+  function select(next: Date) {
+    navigate(`/church-year/${formatDatePath(next)}/`, { replace: true });
+  }
+
+  const buttons = (
+    <WeekButtons
+      isCompact={isCompact}
+      onToday={() => select(getSunday(new Date()))}
+      onTurn={(weeks) => select(addDays(sunday, weeks * 7))}
+    />
+  );
+
+  return (
+    <main className="church-year">
+      <Wheel
+        isCompact={isCompact}
+        onSelect={(index) => select(addDays(sunday, (index - selected) * 7))}
+        selected={selected}
+        year={year}
+      >
+        <div
+          className={`wheel-center-season${week.season.length > 7 ? " wheel-center-long" : ""}`}
+        >
+          {week.season}
+        </div>
+        <div className="wheel-center-range">
+          {formatDateRange(week.sunday.date, week.days[6].date)}
+        </div>
+      </Wheel>
+      <section aria-label="Selected week" className="week-panel">
+        {isCompact && buttons}
+        <WeekSummary week={week} />
+        {!isCompact && buttons}
+      </section>
+    </main>
+  );
+}

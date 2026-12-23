@@ -27,7 +27,7 @@ export type AppLoader = {
 
 type LectionaryContextValue = {
   lectionaryType: LectionaryType;
-  toggleLectionary: () => void;
+  setLectionaryType: (type: LectionaryType) => void;
   loader: AppLoader;
 };
 
@@ -53,24 +53,21 @@ const STORAGE_KEY = "lectionary-type";
 const LectionaryContext = createContext<LectionaryContextValue | null>(null);
 
 export function LectionaryProvider({ children }: { children: ReactNode }) {
-  const [lectionaryType, setLectionaryType] = useState<LectionaryType>(() => {
+  const [lectionaryType, setType] = useState<LectionaryType>(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === LECTIONARY_3YR ? LECTIONARY_3YR : LECTIONARY_1YR;
   });
 
   const loader = useMemo(() => createLoader(lectionaryType), [lectionaryType]);
 
-  function toggleLectionary() {
-    setLectionaryType((t: LectionaryType) => {
-      const next = t === LECTIONARY_1YR ? LECTIONARY_3YR : LECTIONARY_1YR;
-      localStorage.setItem(STORAGE_KEY, next);
-      return next;
-    });
+  function setLectionaryType(type: LectionaryType) {
+    localStorage.setItem(STORAGE_KEY, type);
+    setType(type);
   }
 
   return (
     <LectionaryContext.Provider
-      value={{ lectionaryType, toggleLectionary, loader }}
+      value={{ lectionaryType, setLectionaryType, loader }}
     >
       {children}
     </LectionaryContext.Provider>
