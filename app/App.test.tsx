@@ -163,4 +163,33 @@ describe("App", () => {
     fireEvent.click(getTabs().getByRole("link", { name: "Calendar" }));
     expect(canonical).not.toBeInTheDocument();
   });
+
+  it("moves focus to the new view when the followed link is gone", () => {
+    renderAt("/2026/12/");
+    expect(document.body).toHaveFocus();
+    const day = screen.getByRole("link", { name: /December 21, 2026/ });
+    expect(day).toHaveAccessibleName(/St\. Thomas.*Red/);
+    day.focus();
+    fireEvent.click(day);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "St. Thomas the Apostle" })
+    ).toHaveFocus();
+  });
+
+  it("leaves focus alone when the site opens on the church year", () => {
+    localStorage.setItem("lectionary-view", "year");
+    renderAt("/");
+    expect(window.location.pathname).toBe("/church-year/");
+    expect(document.body).toHaveFocus();
+    // Going back to it later is not opening the site.
+    expect(window.history.state).toBeNull();
+  });
+
+  it("starts with a link to the content", () => {
+    renderAt("/2026/12/20/");
+    const [skipLink] = screen.getAllByRole("link");
+    expect(skipLink).toHaveAccessibleName("Skip to content");
+    expect(skipLink).toHaveAttribute("href", "#main");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main");
+  });
 });

@@ -106,6 +106,9 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Link className="site-name" to="/">
         <Logo />
         <span>Lutheran Lectionary</span>

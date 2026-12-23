@@ -157,6 +157,28 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* These take focus from a script or the skip link, not from the Tab key. */
+main:focus,
+h1:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  padding: 12px 18px;
+  border-radius: 24px;
+  background: var(--pale);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -367,6 +389,11 @@ button:focus-visible {
 .lectionary-switch button[aria-pressed="true"] {
   background: var(--pale);
   color: var(--navy);
+}
+
+/* The ring falls outside the button, on the header. */
+.lectionary-switch button:focus-visible {
+  outline-color: #ffffff;
 }
 
 .site-footer {
@@ -645,15 +672,20 @@ body:has(.church-year) {
   font-size: 18px;
 }
 
+.day-panel-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .day-panel-date {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
 
-.day-panel-date strong {
+.day-panel-heading strong {
   font-weight: 600;
-  text-align: right;
 }
 
 .day-panel h2 {
@@ -794,7 +826,9 @@ body:has(.church-year) {
 }
 
 .wheel-full .wheel-center-range {
+  max-width: 8.5em;
   font-size: max(15px, 2.6cqi);
+  text-wrap: balance;
 }
 
 .week-panel {
@@ -1016,6 +1050,10 @@ body:has(.church-year) {
   color: var(--selected-ink);
 }
 
+.week-strip nav a:focus-visible {
+  outline-color: var(--ink);
+}
+
 .week-strip-weekday {
   font-size: 17px;
 }
@@ -1038,9 +1076,11 @@ body:has(.church-year) {
   overflow-wrap: break-word;
 }
 
-/* A white dot needs an edge on a white card. */
+/* Pale dots need an edge on a white card. */
 .week-strip .dot-white,
-.other-observance .dot-white {
+.week-strip .dot-rose,
+.other-observance .dot-white,
+.other-observance .dot-rose {
   border: 1.5px solid var(--white-dot-line);
 }
 
@@ -1071,8 +1111,8 @@ body:has(.church-year) {
   line-height: 1.15;
 }
 
-.week-strip nav a[aria-current] .dot-white {
-  border-color: currentColor;
+.week-strip nav a[aria-current] .color-dot {
+  border: 1.5px solid currentColor;
 }
 
 .reading-links {
@@ -1295,10 +1335,10 @@ body:has(.church-year) {
   .calendar-heading h1 {
     font-size: 48px;
     line-height: 1;
-    white-space: nowrap;
   }
 
   .month-navigation {
+    flex: none;
     gap: 0;
     padding: 0;
   }
@@ -1333,7 +1373,7 @@ body:has(.church-year) {
   }
 
   .wheel-center {
-    inset: 18px 60px auto;
+    inset: 8px 60px auto;
   }
 
   .wheel-center-season {
@@ -1346,7 +1386,7 @@ body:has(.church-year) {
 
   .wheel-center-range {
     padding-top: 4px;
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .week-panel {
@@ -1636,5 +1676,34 @@ body:has(.church-year) {
 
   .calendar-heading h1 {
     font-size: 9vw;
+  }
+}
+
+/* Windows contrast themes: keep what backgrounds and shadows would show. */
+@media (forced-colors: active) {
+  .lectionary-switch button[aria-pressed="true"],
+  .week-strip nav a[aria-current],
+  .compact-week .cloth[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .view-tabs a:not([aria-current]) {
+    border-bottom-color: Canvas;
+  }
+
+  .lectionary-switch button:focus-visible,
+  .week-strip nav a:focus-visible,
+  .compact-week .cloth:focus-visible {
+    outline-color: CanvasText;
+  }
+
+  .color-dot {
+    forced-color-adjust: none;
+  }
+
+  .wheel text {
+    fill: CanvasText;
   }
 }

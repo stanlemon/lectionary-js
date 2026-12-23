@@ -142,10 +142,12 @@ function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
           sunday={sunday}
         />
       ))}
-      <time className="hero-date" dateTime={day.key}>
-        {formatFullDate(day.date)}
-      </time>
-      <h1 className={getTitleSize(heading)}>{heading}</h1>
+      <div aria-atomic="true" aria-live="polite">
+        <time className="hero-date" dateTime={day.key}>
+          {formatFullDate(day.date)}
+        </time>
+        <h1 className={getTitleSize(heading)}>{heading}</h1>
+      </div>
       <div className="hero-details">
         {detail && <span className="detail">{detail}</span>}
         <span className="color-label">
@@ -198,7 +200,7 @@ function WeekStrip({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
             <span className="week-strip-number">{date.getDate()}</span>{" "}
             {observance && (
               <>
-                <ColorDot color={observance.color} />
+                <ColorDot color={observance.color} isNamed />{" "}
                 <span className="week-strip-title">
                   {getBriefTitle(observance)}
                 </span>
@@ -372,7 +374,7 @@ export default function Day({
   }, [title]);
 
   return (
-    <main className="day">
+    <main className="day" id="main" tabIndex={-1}>
       <Hero day={day} loader={loader} />
       <div className="day-content">
         <WeekStrip day={day} loader={loader} />

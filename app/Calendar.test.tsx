@@ -149,7 +149,9 @@ describe("Calendar", () => {
       vi.useFakeTimers({ toFake: ["Date"], now: new Date("12/22/2026") });
       renderCalendar(2026, 12);
       expect(
-        screen.getByRole("button", { name: "Today, Tuesday, December 22" })
+        screen.getByRole("button", {
+          name: "Today, Tuesday, December 22, Violet",
+        })
       ).toHaveAttribute("aria-pressed", "true");
     });
 
@@ -171,7 +173,7 @@ describe("Calendar", () => {
         sunday.getByRole("link", { name: "Open the full propers" })
       ).toHaveAttribute("href", "/2021/12/05/");
 
-      const weekday = select("December 2$");
+      const weekday = select("December 2,");
       expect(
         weekday.getByRole("heading", { name: "Thursday of Advent 1" })
       ).toBeVisible();

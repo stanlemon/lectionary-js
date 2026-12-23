@@ -38,12 +38,17 @@ describe("liturgicalDay", () => {
     localStorage.clear();
   });
 
-  it.each(LECTIONARIES)("describes every day for ten years (%s)", (type) => {
+  // One test for each year, so that slower machines stay within the time limit.
+  it.each(
+    LECTIONARIES.flatMap((type) =>
+      Array.from({ length: 10 }, (_, i) => ({ type, year: 2024 + i }))
+    )
+  )("describes every day of $year ($type)", ({ type, year }) => {
     const loader = getLoader(type);
-    const end = createLocalDate(2034, 1, 1);
+    const end = createLocalDate(year + 1, 1, 1);
     const problems: string[] = [];
     for (
-      let date = createLocalDate(2024, 1, 1);
+      let date = createLocalDate(year, 1, 1);
       date < end;
       date = addDays(date, 1)
     ) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 import { ColorDot } from "./ColorDot";
@@ -45,7 +45,12 @@ function WeekdayRow({ day }: { day: LiturgicalDay }) {
           {title && (
             <span className="week-day-title">
               <span>{title}</span>
-              {primary && <ColorDot color={primary.color} />}
+              {primary && (
+                <>
+                  {" "}
+                  <ColorDot color={primary.color} isNamed />
+                </>
+              )}
             </span>
           )}
           {others.map((observance) => (
@@ -67,13 +72,19 @@ function WeekdayRow({ day }: { day: LiturgicalDay }) {
   );
 }
 
-function WeekSummary({ week }: { week: ChurchWeek }) {
+function WeekSummary({
+  week,
+  isAnnounced,
+}: {
+  week: ChurchWeek;
+  isAnnounced: boolean;
+}) {
   const { sunday, title } = week;
   const [primary, ...others] = sunday.observances;
 
   return (
     <>
-      <div aria-live="polite">
+      <div aria-atomic="true" aria-live={isAnnounced ? "polite" : "off"}>
         <div className="week-date">
           <time dateTime={sunday.key}>{formatFullDate(sunday.date)}</time>
           <span className="color-label">
@@ -148,6 +159,7 @@ export default function ChurchYear({ date }: { date: Date }) {
   const { loader, lectionaryType } = useLectionary();
   const [, navigate] = useLocation();
   const isCompact = useMediaQuery(COMPACT_LAYOUT);
+  const [isOnWheel, setIsOnWheel] = useState(false);
   useRememberView(YEAR_VIEW);
 
   const sunday = getSunday(date);
@@ -178,9 +190,10 @@ export default function ChurchYear({ date }: { date: Date }) {
   );
 
   return (
-    <main className="church-year">
+    <main className="church-year" id="main" tabIndex={-1}>
       <Wheel
         isCompact={isCompact}
+        onFocusChange={setIsOnWheel}
         onSelect={(index) => select(addDays(sunday, (index - selected) * 7))}
         selected={selected}
         year={year}
@@ -196,7 +209,8 @@ export default function ChurchYear({ date }: { date: Date }) {
       </Wheel>
       <section aria-label="Selected week" className="week-panel">
         {isCompact && buttons}
-        <WeekSummary week={week} />
+        {/* On the wheel, the focused week already gives its name. */}
+        <WeekSummary isAnnounced={!isOnWheel} week={week} />
         {!isCompact && buttons}
       </section>
     </main>

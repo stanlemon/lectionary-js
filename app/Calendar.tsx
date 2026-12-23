@@ -17,6 +17,7 @@ import {
 import { type AppLoader, useLectionary } from "./LectionaryContext";
 import { CALENDAR_VIEW, useRememberView } from "./lastView";
 import {
+  getColorName,
   getHeading,
   getLiturgicalDay,
   getPassages,
@@ -115,6 +116,7 @@ function CalendarCell({
           Also {title}
         </span>
       ))}
+      <span className="visually-hidden">{getColorName(day.color)}</span>
       <span className="cell-passages">
         {passages.map((passage) => (
           <span key={passage}>
@@ -138,7 +140,7 @@ function CalendarButton({
   onSelect: () => void;
 }) {
   const title = getOwnTitle(day);
-  const label = `${isToday ? "Today, " : ""}${formatWeekdayAndDate(day.date)}${title ? `, ${title}` : ""}`;
+  const label = `${isToday ? "Today, " : ""}${formatWeekdayAndDate(day.date)}${title ? `, ${title}` : ""}, ${getColorName(day.color)}`;
   return (
     <button
       aria-label={label}
@@ -160,19 +162,21 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
   return (
     <section
       aria-label="Selected day"
-      aria-live="polite"
       className={`day-panel cloth cloth-${day.color} cloth-full`}
     >
-      <div className="day-panel-date">
-        <time dateTime={day.key}>{formatWeekdayAndDate(day.date)}</time>
-        {primary?.detail && <strong>{primary.detail}</strong>}
-      </div>
-      <h2>{title}</h2>
-      {others.map((observance) => (
-        <div className="day-panel-also" key={observance.title}>
-          Also {observance.title}
+      <div aria-atomic="true" aria-live="polite" className="day-panel-heading">
+        <div className="day-panel-date">
+          <time dateTime={day.key}>{formatWeekdayAndDate(day.date)}</time>
+          <span>{getColorName(day.color)}</span>
         </div>
-      ))}
+        <h2>{title}</h2>
+        {primary?.detail && <strong>{primary.detail}</strong>}
+        {others.map((observance) => (
+          <div className="day-panel-also" key={observance.title}>
+            Also {observance.title}
+          </div>
+        ))}
+      </div>
       <dl>
         {readings.map(({ type, label, text }) => (
           <div key={type}>
@@ -265,7 +269,12 @@ function CompactMonth({ weeks }: { weeks: LiturgicalDay[][] }) {
           ))}
         </div>
         {weeks.map((week) => (
-          <div className="compact-week" key={week[0].key}>
+          <div
+            aria-label={`Week of ${formatWeekdayAndDate(week[0].date)}`}
+            className="compact-week"
+            key={week[0].key}
+            role="group"
+          >
             {week.map((day) => (
               <CalendarButton
                 day={day}
@@ -300,7 +309,12 @@ function FullMonth({
         ))}
       </div>
       {weeks.map((week) => (
-        <div className="month-week" key={week[0].key}>
+        <div
+          aria-label={`Week of ${formatWeekdayAndDate(week[0].date)}`}
+          className="month-week"
+          key={week[0].key}
+          role="group"
+        >
           {week.map((day) => (
             <CalendarCell
               day={day}
@@ -339,7 +353,7 @@ export default function Calendar({
   }, [year, month]);
 
   return (
-    <main className="calendar">
+    <main className="calendar" id="main" tabIndex={-1}>
       <div className="calendar-heading">
         <h1 aria-live="polite">{title}</h1>
         <MonthNavigation first={first} isCompact={isCompact} />

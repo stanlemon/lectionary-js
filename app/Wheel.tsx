@@ -158,6 +158,7 @@ export function Wheel({
   selected,
   isCompact,
   onSelect,
+  onFocusChange,
   children,
 }: {
   year: ChurchYear;
@@ -165,6 +166,8 @@ export function Wheel({
   isCompact: boolean;
   /** Receives an index into the year's weeks, or one step outside of it. */
   onSelect: (index: number) => void;
+  /** Receives whether focus is on one of the weeks. */
+  onFocusChange: (isFocused: boolean) => void;
   children: ReactNode;
 }) {
   const { weeks, seasons } = year;
@@ -222,6 +225,8 @@ export function Wheel({
       >
         <g
           aria-label="Weeks of the church year"
+          onBlur={() => onFocusChange(false)}
+          onFocus={() => onFocusChange(true)}
           onKeyDown={handleKeyDown}
           role="radiogroup"
         >
