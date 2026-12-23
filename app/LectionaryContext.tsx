@@ -15,6 +15,7 @@ import festivals from "../data/lsb-festivals.json";
 import { ThreeYearKeyLoader } from "../lib/3year/KeyLoader.js";
 import { KeyLoader } from "../lib/KeyLoader";
 import type { ProperDatasetMap } from "../lib/Loader.js";
+import { readPreference, savePreference } from "./storage";
 
 export const LECTIONARY_1YR = "1yr";
 export const LECTIONARY_3YR = "3yr";
@@ -54,14 +55,14 @@ const LectionaryContext = createContext<LectionaryContextValue | null>(null);
 
 export function LectionaryProvider({ children }: { children: ReactNode }) {
   const [lectionaryType, setType] = useState<LectionaryType>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = readPreference(STORAGE_KEY);
     return stored === LECTIONARY_3YR ? LECTIONARY_3YR : LECTIONARY_1YR;
   });
 
   const loader = useMemo(() => createLoader(lectionaryType), [lectionaryType]);
 
   function setLectionaryType(type: LectionaryType) {
-    localStorage.setItem(STORAGE_KEY, type);
+    savePreference(STORAGE_KEY, type);
     setType(type);
   }
 

@@ -1260,7 +1260,7 @@ body:has(.church-year) {
 
 /* Compact layout: keep this width in step with useMediaQuery.ts ----------- */
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .site-header {
     gap: 12px 28px;
     padding-top: 16px;
@@ -1397,7 +1397,7 @@ body:has(.church-year) {
 }
 
 /* Tablets: the panel sits beside the grid. */
-@media (min-width: 741px) and (max-width: 900px) {
+@media screen and (min-width: 741px) and (max-width: 900px) {
   .compact-month {
     flex-direction: row;
     flex-grow: 0;
@@ -1417,7 +1417,7 @@ body:has(.church-year) {
 
 /* Phones ------------------------------------------------------------------ */
 
-@media (max-width: 740px) {
+@media screen and (max-width: 740px) {
   .site-header {
     gap: 6px 12px;
     padding: 12px 0 0;
@@ -1601,7 +1601,7 @@ body:has(.church-year) {
 }
 
 /* The narrowest phones, and pages zoomed to 400%. */
-@media (max-width: 359px) {
+@media screen and (max-width: 359px) {
   .lectionary-switch {
     margin-right: 12px;
   }

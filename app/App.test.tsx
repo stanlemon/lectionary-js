@@ -108,6 +108,23 @@ describe("App", () => {
     expect(localStorage.getItem("lectionary-view")).toBe("year");
   });
 
+  it("works when the browser blocks storage", () => {
+    const deny = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(deny);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(deny);
+    renderAt("/2026/12/");
+    fireEvent.click(screen.getByRole("button", { name: "3 year" }));
+    expect(screen.getByRole("button", { name: "3 year" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "December 2026" })
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ["/2027/03/", "2027/03", "2027/03/07"],
     ["/2027/08/", "2027/08", "2027/08/01"],

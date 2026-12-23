@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 /** Mark each pointing bar, and keep it with the syllable that follows it. */
 function renderPointing(text: string): ReactNode[] {
@@ -33,16 +33,30 @@ function renderMarkup(line: string): ReactNode[] {
   });
 }
 
+/** Split a bold label, such as "Psalm:", from any text on the same line. */
+function splitLabel(line: string): { label: string; rest: string } | null {
+  const [, before, bold, after] = /^(.*?)<b>(.*?)<\/b>(.*)$/s.exec(line) ?? [];
+  if (bold === undefined || getPlainText(before) !== "") {
+    return null;
+  }
+  return { label: getPlainText(bold).replace(/:$/, ""), rest: after };
+}
+
+function getPlainText(markup: string): string {
+  return markup.replace(/<\/?[bi]>|&nbsp;/g, "").trim();
+}
+
 function renderLine(line: string, key: number): ReactNode {
-  const text = line.replace(/<\/?[bi]>/g, "").trim();
-  if (text === "") {
+  if (getPlainText(line) === "") {
     return <div className="proper-gap" key={key} />;
   }
-  if (line.includes("<b>")) {
+  const labeled = splitLabel(line);
+  if (labeled) {
     return (
-      <div className="proper-heading" key={key}>
-        {text.replace(/:$/, "")}
-      </div>
+      <Fragment key={key}>
+        <div className="proper-heading">{labeled.label}</div>
+        {getPlainText(labeled.rest) !== "" && renderLine(labeled.rest, key)}
+      </Fragment>
     );
   }
   const isSecondHalf = /^\s*&nbsp;/.test(line);

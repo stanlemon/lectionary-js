@@ -1,7 +1,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-/** The width at which the calendar becomes a tappable grid with a panel. */
-export const COMPACT_LAYOUT = "(max-width: 900px)";
+/**
+ * The width at which the calendar becomes a tappable grid with a panel.
+ * Paper is narrower than this, but a printed month needs its readings.
+ */
+export const COMPACT_LAYOUT = "screen and (max-width: 900px)";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 

@@ -163,4 +163,34 @@ describe("ProperText", () => {
       "praise Him."
     );
   });
+
+  it("keeps a verse that follows its label out of the heading", () => {
+    const { container } = render(
+      <ProperText
+        text={
+          "<i><b>Psalm:</b></i>Give ear, O Shepherd of | Israel,*<br />&nbsp;&nbsp;You who lead."
+        }
+      />
+    );
+    expect(container.querySelector(".proper-heading")).toHaveTextContent(
+      /^Psalm$/
+    );
+    const [verse] = container.querySelectorAll(".proper-line");
+    expect(verse).toHaveTextContent("Give ear, O Shepherd of | Israel,*");
+    expect(verse.querySelector(".pointing-bar")).toBeInTheDocument();
+  });
+
+  it("uses bold headings only for short labels", () => {
+    const labels = new Set<string>();
+    for (const text of texts) {
+      const { container, unmount } = render(<ProperText text={text} />);
+      for (const { textContent } of container.querySelectorAll(
+        ".proper-heading"
+      )) {
+        labels.add(textContent ?? "");
+      }
+      unmount();
+    }
+    expect([...labels].filter((label) => label.length > 20)).toEqual([]);
+  });
 });

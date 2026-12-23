@@ -144,7 +144,7 @@ verify Sunday-matching behavior should assert against `0`.
 All styles live in `app/App.css`. The app supports `prefers-color-scheme: dark` and must remain fully legible in both light and dark mode at every layout:
 
 - **Desktop (> 900px)** — full calendar grid with readings inside the cells, and the whole wheel beside the week's panel. Spacing tightens at 1100px.
-- **Compact (≤ 900px)** — tappable date grid with a `.day-panel` for the selected day, and the foot of the wheel above the week's panel. `COMPACT_LAYOUT` in `useMediaQuery.ts` must match this breakpoint, because it also changes the markup.
+- **Compact (≤ 900px)** — tappable date grid with a `.day-panel` for the selected day, and the foot of the wheel above the week's panel. `COMPACT_LAYOUT` in `useMediaQuery.ts` must match this breakpoint, because it also changes the markup. Both apply to screens only, so that a printed month keeps its readings.
 - **Phone (≤ 740px)** — two-line site name, tabs on their own row, and everything in one column.
 
 ### Color rules
