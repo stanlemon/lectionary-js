@@ -113,7 +113,7 @@ pnpm test:coverage # unit/DOM tests with required coverage
 pnpm test:package  # production build and built-package smoke tests
 ```
 
-GitHub Actions runs lint, type checks, required coverage, and a production build/package check on pull requests, `master`, and Renovate branches. Coverage includes production TypeScript in `app/` and `lib/`, with floors of 92% statements, 87% branches, 88% functions, and 92% lines. The Node package tests import the built ESM exports and check representative Easter dates, fresh Date values, and the Advent series boundary. Cloudflare also builds production previews. No browser is required for these checks.
+GitHub Actions runs lint, type checks, required coverage, and a production build/package check on pull requests, `master`, and Renovate branches. Coverage includes production TypeScript in `app/` and `lib/`, with floors of 92% statements, 87% branches, 88% functions, and 92% lines. The Node package tests import the built ESM exports and check representative Easter dates, fresh Date values, and the Advent series boundary. Cloudflare Pages publishes `master` to <https://lectionary.stanlemon.com> and builds a preview for each other branch. No browser is required for these checks.
 
 Check formatting and linting:
 

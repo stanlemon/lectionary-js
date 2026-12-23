@@ -4,7 +4,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Project Overview
 
-`@stanlemon/lectionary` is a JavaScript library for calculating the Western Christian liturgical calendar (church year) and displaying the appointed weekly readings and prayers in the Lutheran tradition. It ships as both an npm package (the core library) and a React web app deployed to GitHub Pages.
+`@stanlemon/lectionary` is a JavaScript library for calculating the Western Christian liturgical calendar (church year) and displaying the appointed weekly readings and prayers in the Lutheran tradition. It ships as both an npm package (the core library) and a React web app deployed to Cloudflare Pages.
 
 The codebase now supports two lectionary modes:
 
@@ -89,6 +89,8 @@ JSON files for propers (appointed readings). Entries use either liturgical keys 
 ### Build & Config
 
 Build tooling uses Vite (`vite.config.ts`) and TypeScript (`tsconfig.json`, `tsconfig.build.json`). Tests run via Vitest with jsdom. Biome is configured in `biome.json`.
+
+Cloudflare Pages builds and publishes the web app to <https://lectionary.stanlemon.com> when `master` changes, and builds a preview for each other branch. Its settings are in `wrangler.toml`.
 
 ## Testing
 
