@@ -6,13 +6,13 @@ import ChurchYear from "./ChurchYear";
 import Day from "./Day";
 import { LectionaryProvider } from "./LectionaryContext";
 import { getLastView, YEAR_VIEW } from "./lastView";
-import { RouteChange } from "./RouteChange";
+import { OPENING_VIEW, RouteChange } from "./RouteChange";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 
 function Home() {
   const today = new Date();
   return getLastView() === YEAR_VIEW ? (
-    <Redirect replace to="/church-year/" />
+    <Redirect replace state={OPENING_VIEW} to="/church-year/" />
   ) : (
     <Calendar year={today.getFullYear()} month={today.getMonth() + 1} />
   );

@@ -80,7 +80,8 @@ The library is the primary artifact. Key pieces:
 - **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings.
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
-- **`SiteHeader.tsx`** — Site name, view tabs, lectionary switch, and footer.
+- **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.
+- **`SiteHeader.tsx`** — Skip link, site name, view tabs, lectionary switch, and footer.
 
 The typeface, Ysabeau Office, is self-hosted through `@fontsource-variable/ysabeau-office`. It is a dev dependency because only the app uses it.
 
@@ -159,7 +160,8 @@ When adding or changing any color, background, border, or outline:
 2. **Liturgical colors come in three strengths.** `cloth-*` with `cloth-full` (Sundays and festivals) or `cloth-tint` (weekdays) colors the calendar and panel, and `fill-*` / `stroke-*` colors the wheel, logo, and dots on navy. All seven colors need all three.
 3. **White and black need an edge.** White cloth has gold edges, and in dark mode it is ivory with dark text. White dots on pale and black dots on navy have an outline.
 4. **The header, hero, and wheel stay navy in both modes.** Text on them must not use the page's ink color.
-5. **No default link blue.** Links use the ink color with a soft underline.
+5. **Never show a color without its name.** Every colored cell, wedge and dot names its liturgical color in text, visible or `visually-hidden`. In contrast themes (`forced-colors`), selection must not rely on backgrounds or shadows.
+6. **No default link blue.** Links use the ink color with a soft underline.
 
 ## Key Domain Notes
 
