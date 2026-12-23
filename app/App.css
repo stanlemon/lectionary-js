@@ -1682,7 +1682,8 @@ body:has(.church-year) {
 /* Windows contrast themes: keep what backgrounds and shadows would show. */
 @media (forced-colors: active) {
   .lectionary-switch button[aria-pressed="true"],
-  .week-strip nav a[aria-current] {
+  .week-strip nav a[aria-current],
+  .compact-week .cloth[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
@@ -1692,14 +1693,10 @@ body:has(.church-year) {
     border-bottom-color: Canvas;
   }
 
-  .compact-week .cloth[aria-pressed="true"] {
-    outline: 3px solid Highlight;
-    outline-offset: -4px;
-  }
-
+  .lectionary-switch button:focus-visible,
+  .week-strip nav a:focus-visible,
   .compact-week .cloth:focus-visible {
-    outline: 3px solid CanvasText;
-    outline-offset: 2px;
+    outline-color: CanvasText;
   }
 
   .color-dot {

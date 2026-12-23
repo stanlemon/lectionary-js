@@ -181,6 +181,8 @@ describe("App", () => {
     renderAt("/");
     expect(window.location.pathname).toBe("/church-year/");
     expect(document.body).toHaveFocus();
+    // Going back to it later is not opening the site.
+    expect(window.history.state).toBeNull();
   });
 
   it("starts with a link to the content", () => {

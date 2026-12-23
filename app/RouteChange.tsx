@@ -42,7 +42,10 @@ export function RouteChange() {
   useEffect(() => removeStaleTags(location), [location]);
 
   useEffect(() => {
-    if (view !== lastView.current && window.history.state !== OPENING_VIEW) {
+    if (window.history.state === OPENING_VIEW) {
+      // Coming back to this view later is a change like any other.
+      window.history.replaceState(null, "");
+    } else if (view !== lastView.current) {
       // Start a day at the top, not at the calendar's scroll position.
       if (view === "day") {
         window.scrollTo(0, 0);
