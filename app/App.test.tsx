@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { App } from "./App";
 
 function renderAt(path: string) {
-  window.location.hash = `#${path}`;
+  window.history.replaceState(null, "", path);
   return render(<App />);
 }
 
@@ -16,7 +16,7 @@ describe("App", () => {
   beforeEach(() => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     localStorage.clear();
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/");
   });
 
   afterEach(() => {
@@ -136,11 +136,11 @@ describe("App", () => {
       renderAt(path);
       expect(getTabs().getByRole("link", { name: "Calendar" })).toHaveAttribute(
         "href",
-        `#/${month}/`
+        `/${month}/`
       );
       expect(
         getTabs().getByRole("link", { name: "Church year" })
-      ).toHaveAttribute("href", `#/church-year/${sunday}/`);
+      ).toHaveAttribute("href", `/church-year/${sunday}/`);
     }
   );
 });

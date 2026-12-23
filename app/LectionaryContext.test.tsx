@@ -86,12 +86,12 @@ describe("LectionaryContext", () => {
 
 describe("LectionarySwitch", () => {
   beforeEach(() => {
-    window.location.hash = "#/2027/07/";
+    window.history.replaceState(null, "", "/2027/07/");
     localStorage.clear();
   });
 
   afterEach(() => {
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/");
     localStorage.clear();
   });
 

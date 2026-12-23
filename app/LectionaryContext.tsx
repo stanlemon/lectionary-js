@@ -1,10 +1,4 @@
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import lectionary1yr from "../data/lsb-1yr.json";
 import lsb3yrA from "../data/lsb-3yr-a.json";
 import lsb3yrB from "../data/lsb-3yr-b.json";
@@ -49,6 +43,18 @@ function createLoader(type: LectionaryType): AppLoader {
   });
 }
 
+const loaders = new Map<LectionaryType, AppLoader>();
+
+/** Share each lectionary's loader, because the days it loads are cached. */
+export function getLoader(type: LectionaryType): AppLoader {
+  let loader = loaders.get(type);
+  if (!loader) {
+    loader = createLoader(type);
+    loaders.set(type, loader);
+  }
+  return loader;
+}
+
 const STORAGE_KEY = "lectionary-type";
 
 const LectionaryContext = createContext<LectionaryContextValue | null>(null);
@@ -59,7 +65,7 @@ export function LectionaryProvider({ children }: { children: ReactNode }) {
     return stored === LECTIONARY_3YR ? LECTIONARY_3YR : LECTIONARY_1YR;
   });
 
-  const loader = useMemo(() => createLoader(lectionaryType), [lectionaryType]);
+  const loader = getLoader(lectionaryType);
 
   function setLectionaryType(type: LectionaryType) {
     savePreference(STORAGE_KEY, type);

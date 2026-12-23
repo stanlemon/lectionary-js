@@ -70,7 +70,9 @@ The library is the primary artifact. Key pieces:
 
 ### React App (`/app`)
 
-- **`App.tsx`** — Root router (wouter, hash-based). Routes: `/`, `/:year/:month/`, `/:year/:month/:day/`, `/today`, and `/church-year/:year?/:month?/:day?`. `/` reopens the last view used (`lastView.ts`, kept in `localStorage`), or the calendar the first time.
+- **`App.tsx`** — Root router (wouter, real paths). Routes: `/`, `/:year/:month/`, `/:year/:month/:day/`, `/today`, and `/church-year/:year?/:month?/:day?`. `/` reopens the last view used (`lastView.ts`, kept in `localStorage`), or the calendar the first time.
+- **`main.tsx` / `hashLinks.ts`** — Browser entry. Mounts `App` and opens old hash addresses (`/#/2026/12/20/`) at their paths.
+- **`staticSite.tsx` / `prerender.ts` / `pageInfo.ts`** — Static pages for search engines and readers without JavaScript; see Build & Config. `pageInfo.ts` has every page's title and description.
 - **`LectionaryContext.tsx`** — Owns the active lectionary type, persists it in `localStorage`, and provides the active loader through React context.
 - **`liturgicalDay.ts`** — The model that every view reads days through: titles, color, observances in order of precedence, and readings. Change how a day is described here, not in a view, so that the views keep agreeing.
 - **`churchYear.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
@@ -96,6 +98,8 @@ JSON files for propers (appointed readings). Entries use either liturgical keys 
 ### Build & Config
 
 Build tooling uses Vite (`vite.config.ts`) and TypeScript (`tsconfig.json`, `tsconfig.build.json`). Tests run via Vitest with jsdom. Biome is configured in `biome.json`.
+
+`pnpm build` also renders static pages into `dist/`: every month and day of the previous, current and next calendar years, `/church-year/`, a sitemap, and `/404.html`. They use the 1-year lectionary and give titles, colors and references, but not the texts of the propers (`StaticPageContext`). The app replaces them once it loads, without hydration. Other addresses get the empty shell, through `public/_redirects` or, outside those years, `404.html`. Code that renders must work without `window` or `document`.
 
 Cloudflare Pages builds and publishes the web app to <https://lectionary.stanlemon.com> when `master` changes, and builds a preview for each other branch. Its settings are in `wrangler.toml`.
 
@@ -137,7 +141,7 @@ verify Sunday-matching behavior should assert against `0`.
 
 **Some weeks lack a number or data.** `Week.getWeek()` returns `null` for a Christmas that falls on a Sunday, and the three-year datasets have no entry for the Second Sunday after Christmas. `liturgicalDay.ts` handles both.
 
-**`App.tsx` is importable in tests** because the `createRoot` mount is guarded by `if (container)`. Import the named `App` export, not the default side-effect module.
+**Import `App` from `App.tsx` in tests.** `main.tsx` mounts the app as a side effect.
 
 ## Styling & Dark Mode
 

@@ -22,7 +22,9 @@ import {
   getPassages,
   type LiturgicalDay,
 } from "./liturgicalDay";
+import { getMonthPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
+import { useIsStaticPage } from "./StaticPage";
 import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
 
 const WEEKDAYS = [
@@ -162,7 +164,7 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
       className={`day-panel cloth cloth-${day.color} cloth-full`}
     >
       <div className="day-panel-date">
-        <span>{formatWeekdayAndDate(day.date)}</span>
+        <time dateTime={day.key}>{formatWeekdayAndDate(day.date)}</time>
         {primary?.detail && <strong>{primary.detail}</strong>}
       </div>
       <h2>{title}</h2>
@@ -289,6 +291,7 @@ function FullMonth({
   month: number;
 }) {
   const today = new Date();
+  const isStaticPage = useIsStaticPage();
   return (
     <div className="month-grid">
       <div aria-hidden="true" className="month-weekdays">
@@ -301,7 +304,7 @@ function FullMonth({
           {week.map((day) => (
             <CalendarCell
               day={day}
-              isToday={isSameDay(day.date, today)}
+              isToday={!isStaticPage && isSameDay(day.date, today)}
               key={day.key}
               month={month}
             />
@@ -332,8 +335,8 @@ export default function Calendar({
   useRememberView(CALENDAR_VIEW);
 
   useEffect(() => {
-    document.title = `${title} · Lutheran Lectionary`;
-  }, [title]);
+    document.title = getMonthPageTitle(createLocalDate(year, month, 1));
+  }, [year, month]);
 
   return (
     <main className="calendar">
