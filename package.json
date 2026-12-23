@@ -17,7 +17,7 @@
     "url": "git@github.com:stanlemon/lectionary-js.git"
   },
   "engines": {
-    "node": ">=24.22.3"
+    "node": ">=26"
   },
   "scripts": {
     "start": "vite",

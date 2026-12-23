@@ -37,7 +37,7 @@ The package name remains `@stanlemon/lectionary`, so imports still look like:
 import { Week } from "@stanlemon/lectionary";
 ```
 
-Node `24.21.0+` is the current supported runtime for this repository.
+This package requires Node.js 26 or later. `.nvmrc` sets the exact version for development and CI.
 
 ## Usage
 
