@@ -207,6 +207,17 @@ describe("Calendar", () => {
       }
     );
 
+    it("names the week of a day with a commemoration", () => {
+      renderCalendar(2026, 12);
+      const panel = select("December 4");
+      expect(panel.getByRole("heading", { level: 2 })).toHaveTextContent(
+        "John of Damascus"
+      );
+      expect(
+        panel.getByText("Friday of Ad Te Levavi (Advent 1)")
+      ).toBeVisible();
+    });
+
     it("gives the daily readings of a Sunday", () => {
       renderCalendar(2026, 12);
       const panel = select("December 6");

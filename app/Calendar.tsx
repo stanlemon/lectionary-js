@@ -188,10 +188,16 @@ function PanelReadings({ readings }: { readings: Reading[] }) {
 
 function DayPanel({ day }: { day: LiturgicalDay }) {
   const [primary, ...others] = day.observances;
-  const title = getOwnTitle(day) ?? day.commemoration ?? getHeading(day);
-  // A commemoration that serves as the title has no other name.
+  const heading = getHeading(day);
+  const headingDetail = getHeadingDetail(day);
+  const title = getOwnTitle(day) ?? day.commemoration ?? heading;
+  // A commemoration can take the place of the heading, which then follows it.
   const detail =
-    primary || title === getHeading(day) ? getHeadingDetail(day) : null;
+    title === heading
+      ? headingDetail
+      : [heading, headingDetail && `(${headingDetail})`]
+          .filter(Boolean)
+          .join(" ");
 
   return (
     <section
