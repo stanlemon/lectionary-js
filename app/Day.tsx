@@ -5,7 +5,7 @@ import types from "../data/types.json";
 import { createLocalDate, isSameDay } from "../lib/date";
 import { ChevronIcon } from "./ChevronIcon";
 import { ColorDot } from "./ColorDot";
-import { getSunday, getWeekDays } from "./churchYear";
+import { getSunday, getWeekDays } from "./churchWeeks";
 import {
   addDays,
   formatDatePath,

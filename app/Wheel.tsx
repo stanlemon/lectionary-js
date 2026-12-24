@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-import type { ChurchYear } from "./churchYear";
+import type { ChurchYear } from "./churchWeeks";
 import { formatDateRange, formatMonthName } from "./dateFormatting";
 import { getColorName } from "./liturgicalDay";
 import { prefersReducedMotion } from "./useMediaQuery";

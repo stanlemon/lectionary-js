@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 
 import { createLocalDate, isSameDay } from "../lib/date";
-import { getSunday } from "./churchYear";
+import { getSunday } from "./churchWeeks";
 import { useColorMode } from "./colorMode";
 import { getCurrentView } from "./currentView";
 import { addDays, formatDatePath, formatMonthPath } from "./dateFormatting";

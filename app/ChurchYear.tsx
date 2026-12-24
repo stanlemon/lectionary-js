@@ -7,7 +7,7 @@ import {
   getAdventYear,
   getChurchYear,
   getSunday,
-} from "./churchYear";
+} from "./churchWeeks";
 import {
   addDays,
   formatDateKey,

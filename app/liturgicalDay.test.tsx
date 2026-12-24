@@ -6,7 +6,7 @@ import seriesC from "../data/lsb-3yr-c.json";
 import festivals from "../data/lsb-festivals.json";
 import types from "../data/types.json";
 import { createLocalDate } from "../lib/date";
-import { getChurchYear } from "./churchYear";
+import { getChurchYear } from "./churchWeeks";
 import { addDays } from "./dateFormatting";
 import {
   LECTIONARY_1YR,
