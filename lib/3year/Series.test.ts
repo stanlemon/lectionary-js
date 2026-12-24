@@ -43,6 +43,8 @@ describe("Series.getSeries", () => {
   });
 
   it("rejects Day.js input", () => {
-    expect(() => new Series(dayjs(new Date(2023, 11, 3)))).toThrow(TypeError);
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2023, 11, 3)) as unknown as Date;
+    expect(() => new Series(input)).toThrow(TypeError);
   });
 });

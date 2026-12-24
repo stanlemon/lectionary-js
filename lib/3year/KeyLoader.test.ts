@@ -5,6 +5,7 @@ import lsb3yrA from "../../data/lsb-3yr-a.json";
 import lsb3yrB from "../../data/lsb-3yr-b.json";
 import lsb3yrC from "../../data/lsb-3yr-c.json";
 import { createLocalDate } from "../date.js";
+import type { ProperDatasetMap } from "../Loader.js";
 import { ThreeYearKeyLoader } from "./KeyLoader.js";
 
 // Advent 2022 = Series A, Advent 2023 = Series B, Advent 2024 = Series C
@@ -77,7 +78,9 @@ describe("ThreeYearKeyLoader", () => {
       festivals: [],
     });
 
-    expect(() => loader.load(dayjs(new Date(2022, 10, 27)))).toThrow(TypeError);
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2022, 10, 27)) as unknown as Date;
+    expect(() => loader.load(input)).toThrow(TypeError);
   });
 
   it("sorts week-based propers before month/day propers", () => {
@@ -122,7 +125,7 @@ describe("ThreeYearKeyLoader — Series A ordinary time 2026", () => {
     commemorations: [],
   });
 
-  function proper(result, type) {
+  function proper(result: ProperDatasetMap, type: number) {
     return result.lectionary.find((p) => p.type === type)?.text;
   }
 

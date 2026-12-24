@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { vi } from "vitest";
 
 import { App } from "./App";
@@ -15,7 +16,7 @@ import {
   useLectionary,
 } from "./LectionaryContext";
 
-function wrapper({ children }) {
+function wrapper({ children }: { children: ReactNode }) {
   return <LectionaryProvider>{children}</LectionaryProvider>;
 }
 

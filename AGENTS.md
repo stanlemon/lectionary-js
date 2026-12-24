@@ -19,7 +19,7 @@ This project uses **pnpm** for dependency management. Do not use `npm install`,
 ```bash
 pnpm start        # Vite dev server
 pnpm build        # Production build
-pnpm typecheck    # TypeScript type check
+pnpm typecheck    # TypeScript type check, tests included
 pnpm test         # Run Vitest tests
 pnpm test:coverage # Run tests with required coverage
 pnpm test:package  # Build and check production package exports

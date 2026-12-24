@@ -14,22 +14,22 @@ describe("KeyLoader", () => {
     expect(grid).not.toBeNull();
 
     expect(
-      grid[1][0].propers.lectionary.filter((p) => p.type === 0)[0].text
+      grid[1][0]?.propers.lectionary.filter((p) => p.type === 0)[0].text
     ).toEqual("Sunday after New Years");
     expect(
-      grid[2][0].propers.lectionary.filter((p) => p.type === 0)[0].text
+      grid[2][0]?.propers.lectionary.filter((p) => p.type === 0)[0].text
     ).toEqual("The Baptism of Our Lord");
     expect(
-      grid[3][0].propers.lectionary.filter((p) => p.type === 0)[0].text
+      grid[3][0]?.propers.lectionary.filter((p) => p.type === 0)[0].text
     ).toEqual("Epiphany 2");
     expect(
-      grid[4][0].propers.lectionary.filter((p) => p.type === 0)[0].text
+      grid[4][0]?.propers.lectionary.filter((p) => p.type === 0)[0].text
     ).toEqual("Transfiguration");
     expect(
-      grid[4][0].propers.festivals.filter((p) => p.type === 0)[0].text
+      grid[4][0]?.propers.festivals.filter((p) => p.type === 0)[0].text
     ).toEqual("St. Timothy, Pastor");
     expect(
-      grid[5][0].propers.lectionary.filter((p) => p.type === 0)[0].text
+      grid[5][0]?.propers.lectionary.filter((p) => p.type === 0)[0].text
     ).toEqual("Septuagesima");
   });
 
@@ -73,9 +73,9 @@ describe("KeyLoader", () => {
   it("rejects Day.js input", () => {
     const loader = new KeyLoader({ lectionary: [], festivals: [] });
 
-    expect(() => loader.load(dayjs(new Date(2021, 0, 6)), 99)).toThrow(
-      TypeError
-    );
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2021, 0, 6)) as unknown as Date;
+    expect(() => loader.load(input, 99)).toThrow(TypeError);
   });
 
   it("sorts week-based propers before month/day propers", () => {

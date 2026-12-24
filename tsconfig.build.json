@@ -8,5 +8,6 @@
     "rootDir": ".",
     "sourceMap": true
   },
-  "include": ["lib/**/*.ts"]
+  "include": ["lib/**/*.ts"],
+  "exclude": ["**/*.test.ts"]
 }

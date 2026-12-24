@@ -7,7 +7,7 @@ import { ThreeYearWeek } from "./Week.js";
 // NOTE: Use MM/DD/YYYY date strings to avoid UTC-midnight timezone issues.
 // See CLAUDE.md: new Date("2022-12-25") parses as UTC midnight → Dec 24 locally.
 
-function week(dateStr) {
+function week(dateStr: string) {
   return new ThreeYearWeek(new Date(dateStr)).getWeek();
 }
 
@@ -37,9 +37,9 @@ describe("ThreeYearWeek — Date normalization", () => {
   });
 
   it("rejects Day.js input", () => {
-    expect(
-      () => new ThreeYearWeek(dayjs(new Date(2026, 1, 15, 18, 30)))
-    ).toThrow(TypeError);
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2026, 1, 15, 18, 30)) as unknown as Date;
+    expect(() => new ThreeYearWeek(input)).toThrow(TypeError);
   });
 
   it("returns a fresh Sunday Date each time", () => {

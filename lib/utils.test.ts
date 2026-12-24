@@ -1,3 +1,4 @@
+import type { Proper } from "./Loader.js";
 import Sundays from "./Sundays.js";
 import {
   festivalHasPrecedence,
@@ -13,7 +14,8 @@ describe("findProperByType", () => {
   it("returns null when propers is not an array", () => {
     expect(findProperByType(null, 1)).toBeNull();
     expect(findProperByType(undefined, 1)).toBeNull();
-    expect(findProperByType({}, 1)).toBeNull();
+    // The cast stands in for a caller without type checks.
+    expect(findProperByType({} as unknown as Proper[], 1)).toBeNull();
   });
 
   it("returns null for an empty array", () => {
@@ -56,7 +58,8 @@ describe("findPropersByType", () => {
 
   it("returns an empty object for invalid inputs", () => {
     expect(findPropersByType(null, [0, 1])).toEqual({});
-    expect(findPropersByType([], null)).toEqual({});
+    // The cast stands in for a caller without type checks.
+    expect(findPropersByType([], null as unknown as number[])).toEqual({});
   });
 });
 

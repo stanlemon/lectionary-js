@@ -22,9 +22,9 @@ describe("Week edge cases", () => {
   });
 
   it("rejects Day.js input", () => {
-    expect(() => new Week(dayjs(new Date(2021, 11, 5, 15, 45)))).toThrow(
-      TypeError
-    );
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2021, 11, 5, 15, 45)) as unknown as Date;
+    expect(() => new Week(input)).toThrow(TypeError);
   });
 
   it("returns a fresh Sunday Date each time", () => {
@@ -49,22 +49,24 @@ describe("Week edge cases", () => {
   });
 });
 
-const SUNDAYS_BY_VALUE = {};
+// The names in tests.json are plain strings, so look them up by string.
+const SUNDAYS_BY_NAME: Record<string, number> = Sundays;
+const SUNDAYS_BY_VALUE: Record<number, string> = {};
 Object.entries(Sundays).forEach(([key, value]) => {
   SUNDAYS_BY_VALUE[value] = key;
 });
 
 describe("Sundays", () => {
   // Create a test for every week and date combination
-  Object.keys(TEST_SUNDAYS).forEach((key) => {
-    const expected = Sundays[key];
+  Object.entries(TEST_SUNDAYS).forEach(([key, dates]) => {
+    const expected = SUNDAYS_BY_NAME[key];
 
     // Every Sunday is defined, but if we haven't specified dates to verify we'll skip over them
-    if (!Array.isArray(TEST_SUNDAYS[key])) {
+    if (!Array.isArray(dates)) {
       return;
     }
 
-    TEST_SUNDAYS[key].forEach((date) => {
+    dates.forEach((date) => {
       it(`${SUNDAYS_BY_VALUE[expected]} for ${date}`, () => {
         const week = new Week(new Date(date));
         expect(week.getWeek()).toEqual(expected);
@@ -75,8 +77,8 @@ describe("Sundays", () => {
 
 describe("Days", () => {
   // Create a test for every week and date combination
-  Object.keys(TEST_DAYS).forEach((date) => {
-    const expected = Sundays[TEST_DAYS[date]];
+  Object.entries(TEST_DAYS).forEach(([date, name]) => {
+    const expected = SUNDAYS_BY_NAME[name];
 
     test(`${SUNDAYS_BY_VALUE[expected]} for ${date}`, () => {
       const week = new Week(new Date(date));

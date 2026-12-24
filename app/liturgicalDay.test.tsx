@@ -114,7 +114,7 @@ describe("liturgicalDay", () => {
     ).toBe("Tuesday of the Second Sunday after Christmas");
   });
 
-  it.each([
+  it.each<[LectionaryType, string, string | null]>([
     [LECTIONARY_1YR, "Wednesday of Rogate", "Easter 6"],
     [LECTIONARY_3YR, "Wednesday of Easter 6", null],
   ])("names a weekday for its Sunday (%s)", (type, heading, detail) => {

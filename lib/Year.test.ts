@@ -9,9 +9,9 @@ describe("Year", () => {
       2020: "2020-11-29",
     };
 
-    Object.keys(years).forEach((year) => {
+    Object.entries(years).forEach(([year, expected]) => {
       const calculator = new Year(year);
-      expect(formatDateKey(calculator.getAdvent())).toBe(years[year]);
+      expect(formatDateKey(calculator.getAdvent())).toBe(expected);
     });
   });
 
@@ -51,9 +51,9 @@ describe("Year", () => {
       2025: "2025-04-20",
     };
 
-    Object.keys(years).forEach((year) => {
+    Object.entries(years).forEach(([year, expected]) => {
       const calculator = new Year(year);
-      expect(formatDateKey(calculator.getEaster())).toBe(years[year]);
+      expect(formatDateKey(calculator.getEaster())).toBe(expected);
     });
   });
 
@@ -76,9 +76,9 @@ describe("Year", () => {
       2022: "2022-02-06",
     };
 
-    Object.keys(years).forEach((year) => {
+    Object.entries(years).forEach(([year, expected]) => {
       const calculator = new Year(year);
-      expect(formatDateKey(calculator.getTransfiguration())).toBe(years[year]);
+      expect(formatDateKey(calculator.getTransfiguration())).toBe(expected);
     });
   });
 
@@ -107,9 +107,9 @@ describe("Year", () => {
       2021: "2021-11-07",
     };
 
-    Object.keys(years).forEach((year) => {
+    Object.entries(years).forEach(([year, expected]) => {
       const calculator = new Year(year);
-      expect(formatDateKey(calculator.getEndOfYear())).toBe(years[year]);
+      expect(formatDateKey(calculator.getEndOfYear())).toBe(expected);
     });
   });
 

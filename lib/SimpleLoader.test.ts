@@ -13,19 +13,19 @@ describe("SimpleLoader", () => {
 
     expect(grid).not.toBeNull();
 
-    expect(grid[1][0].propers.filter((p) => p.type === 0)[0].text).toEqual(
+    expect(grid[1][0]?.propers.filter((p) => p.type === 0)[0].text).toEqual(
       "Sunday after New Years"
     );
-    expect(grid[2][0].propers.filter((p) => p.type === 0)[0].text).toEqual(
+    expect(grid[2][0]?.propers.filter((p) => p.type === 0)[0].text).toEqual(
       "The Baptism of Our Lord"
     );
-    expect(grid[3][0].propers.filter((p) => p.type === 0)[0].text).toEqual(
+    expect(grid[3][0]?.propers.filter((p) => p.type === 0)[0].text).toEqual(
       "Epiphany 2"
     );
-    expect(grid[4][0].propers.filter((p) => p.type === 0)[0].text).toEqual(
+    expect(grid[4][0]?.propers.filter((p) => p.type === 0)[0].text).toEqual(
       "Transfiguration"
     );
-    expect(grid[5][0].propers.filter((p) => p.type === 0)[0].text).toEqual(
+    expect(grid[5][0]?.propers.filter((p) => p.type === 0)[0].text).toEqual(
       "Septuagesima"
     );
   });
@@ -66,8 +66,8 @@ describe("SimpleLoader", () => {
   it("rejects Day.js input", () => {
     const loader = new SimpleLoader();
 
-    expect(() => loader.load(dayjs(new Date(2021, 0, 10)), 6)).toThrow(
-      TypeError
-    );
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2021, 0, 10)) as unknown as Date;
+    expect(() => loader.load(input, 6)).toThrow(TypeError);
   });
 });

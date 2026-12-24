@@ -37,15 +37,15 @@ describe("YearFactory", () => {
   });
 
   it("rejects Day.js input", () => {
-    expect(() => YearFactory.get(dayjs(new Date(2025, 9, 31)), Year)).toThrow(
-      TypeError
-    );
+    // The cast stands in for a caller without type checks.
+    const input = dayjs(new Date(2025, 9, 31)) as unknown as Date;
+    expect(() => YearFactory.get(input, Year)).toThrow(TypeError);
   });
 
   it("keeps the normalized year private", () => {
     const year = YearFactory.get(2025, Year);
 
-    expect(year.year).toBeUndefined();
+    expect(year).not.toHaveProperty("year");
     expect(Object.hasOwn(year, "year")).toBe(false);
     expect(year.constructor).toBe(Year);
     expect(year.constructor.name).toBe("Year");
