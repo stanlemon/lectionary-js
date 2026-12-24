@@ -108,7 +108,8 @@ function renderPage(template: string, page: Page): string {
 
 /**
  * The header alone, to show until the app has a page's content. Neither view is
- * current, because these addresses can open either.
+ * current, because these addresses can open either, and the links leave out the
+ * date, because it would be the date of the build.
  */
 function renderHeader(): string {
   const header = renderToStaticMarkup(
@@ -118,7 +119,10 @@ function renderHeader(): string {
       </Router>
     </LectionaryProvider>
   );
-  return `<div id="root"><div class="static-page">${header.replace(' aria-current="page"', "")}</div></div>`;
+  const undated = header
+    .replace(' aria-current="page"', "")
+    .replace(/(href="\/(?:church-year\/)?)\d[^"]*/g, "$1");
+  return `<div id="root"><div class="static-page">${undated}</div></div>`;
 }
 
 /** The home page depends on the reader, so only its links are static. */

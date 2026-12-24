@@ -76,7 +76,11 @@ describe("getStaticFiles", () => {
   it("shows only the header where the content depends on the app", () => {
     for (const path of ["/index.html", "/app/index.html", "/404.html"]) {
       const root = getPage(path).querySelector("#root");
-      expect(root?.querySelectorAll(".view-tabs a")).toHaveLength(2);
+      const tabs = [...(root?.querySelectorAll(".view-tabs a") ?? [])];
+      expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual([
+        "/",
+        "/church-year/",
+      ]);
       expect(root?.querySelector("[aria-current]")).toBeNull();
       expect(root?.querySelector("main")).toBeNull();
     }
