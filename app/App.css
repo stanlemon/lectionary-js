@@ -12,6 +12,7 @@
 /* Colors ------------------------------------------------------------------ */
 
 :root {
+  /* light-dark() takes the light value, then the dark one. */
   color-scheme: light dark;
 
   --navy: #12264a;
@@ -22,34 +23,34 @@
   --navy-outline: #6f86b0;
 
   /* The page behind the calendar and the day's propers */
-  --page: var(--pale);
-  --card: #ffffff;
-  --ink: #14233f;
-  --link-line: #8a9bbc;
-  --pointing: #7a56bc;
-  --selected: var(--navy);
-  --selected-ink: #ffffff;
-  --white-dot-line: var(--ink);
+  --page: light-dark(var(--pale), #0a1428);
+  --card: light-dark(#ffffff, #17284a);
+  --ink: light-dark(#14233f, #e8eef8);
+  --link-line: light-dark(#8a9bbc, #6f86b0);
+  --pointing: light-dark(#7a56bc, #b79be8);
+  --selected: light-dark(var(--navy), var(--pale));
+  --selected-ink: light-dark(#ffffff, var(--navy));
+  --white-dot-line: light-dark(var(--ink), transparent);
   --header: var(--navy);
-  --wheel-page: var(--navy);
+  --wheel-page: light-dark(var(--navy), #0a1428);
 
   /* Altar cloth on the calendar: feasts, then the weekdays that follow */
-  --cloth-violet: #4b2a70;
-  --cloth-blue: #24508f;
-  --cloth-rose: #e39db2;
-  --cloth-green: #1f5a3c;
-  --cloth-white: #ffffff;
-  --cloth-red: #a01c2b;
-  --cloth-black: #16131a;
-  --tint-violet: #d9cde8;
-  --tint-blue: #cbdcf1;
-  --tint-rose: #f6dce4;
-  --tint-green: #cfe2d6;
-  --tint-white: #fbfaf6;
-  --tint-red: #f0cfd2;
-  --tint-black: #cccbd0;
+  --cloth-violet: light-dark(#4b2a70, #5f3a8c);
+  --cloth-blue: light-dark(#24508f, #2f63ad);
+  --cloth-rose: light-dark(#e39db2, #d58ba2);
+  --cloth-green: light-dark(#1f5a3c, #27704b);
+  --cloth-white: light-dark(#ffffff, #ece7d9);
+  --cloth-red: light-dark(#a01c2b, #ab2636);
+  --cloth-black: light-dark(#16131a, #000000);
+  --tint-violet: light-dark(#d9cde8, #2b2146);
+  --tint-blue: light-dark(#cbdcf1, #1a3157);
+  --tint-rose: light-dark(#f6dce4, #43263a);
+  --tint-green: light-dark(#cfe2d6, #143229);
+  --tint-white: light-dark(#fbfaf6, #2a303c);
+  --tint-red: light-dark(#f0cfd2, #421c2b);
+  --tint-black: light-dark(#cccbd0, #1b1c24);
   --cloth-white-edge: #c39a45;
-  --cloth-black-edge: transparent;
+  --cloth-black-edge: light-dark(transparent, #6f86b0);
 
   /* The wheel, the dots and the logo */
   --ring-violet: #9c7bd6;
@@ -61,33 +62,14 @@
   --ring-black: #050a14;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0a1428;
-    --card: #17284a;
-    --ink: #e8eef8;
-    --link-line: #6f86b0;
-    --pointing: #b79be8;
-    --selected: var(--pale);
-    --selected-ink: var(--navy);
-    --white-dot-line: transparent;
-    --wheel-page: #0a1428;
+/* The reader's own choice of mode. Without one, and on paper, the device's. */
+@media screen {
+  :root[data-color-mode="light"] {
+    color-scheme: light;
+  }
 
-    --cloth-violet: #5f3a8c;
-    --cloth-blue: #2f63ad;
-    --cloth-rose: #d58ba2;
-    --cloth-green: #27704b;
-    --cloth-white: #ece7d9;
-    --cloth-red: #ab2636;
-    --cloth-black: #000000;
-    --tint-violet: #2b2146;
-    --tint-blue: #1a3157;
-    --tint-rose: #43263a;
-    --tint-green: #143229;
-    --tint-white: #2a303c;
-    --tint-red: #421c2b;
-    --tint-black: #1b1c24;
-    --cloth-black-edge: #6f86b0;
+  :root[data-color-mode="dark"] {
+    color-scheme: dark;
   }
 }
 
@@ -402,9 +384,33 @@ h1:focus {
   color: var(--navy);
 }
 
+/* The icon, not the edge of its round button, lines up with the page. */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: -11px;
+}
+
 /* The ring falls outside the button, on the header. */
 .lectionary-switch button:focus-visible {
   outline-color: #ffffff;
+}
+
+.color-mode-button {
+  flex: none;
+  border-radius: 50%;
+  color: var(--navy-muted);
+}
+
+.color-mode-button:hover {
+  background: rgb(255 255 255 / 10%);
+  color: #ffffff;
+}
+
+/* It needs the app, which also knows which icon to show. */
+.static-page .color-mode-button {
+  visibility: hidden;
 }
 
 .site-footer {
@@ -1464,6 +1470,14 @@ body:has(.church-year) {
 
 /* Tablets: the panel sits beside the grid. */
 @media screen and (min-width: 741px) and (max-width: 900px) {
+  .site-header {
+    column-gap: 20px;
+  }
+
+  .site-name {
+    font-size: 24px;
+  }
+
   .compact-month {
     flex-direction: row;
     flex-grow: 0;
@@ -1506,8 +1520,12 @@ body:has(.church-year) {
     height: 40px;
   }
 
+  .header-controls {
+    gap: 2px;
+    margin-right: 5px;
+  }
+
   .lectionary-switch {
-    margin-right: 16px;
     font-size: 16px;
   }
 
@@ -1666,14 +1684,31 @@ body:has(.church-year) {
   }
 }
 
+/* Narrow phones */
+@media screen and (max-width: 379px) {
+  .lectionary-switch button {
+    padding: 0 10px;
+  }
+}
+
 /* The narrowest phones, and pages zoomed to 400%. */
 @media screen and (max-width: 359px) {
-  .lectionary-switch {
-    margin-right: 12px;
+  .site-header {
+    column-gap: 4px;
+  }
+
+  .site-name {
+    gap: 6px;
+    margin-left: 12px;
+  }
+
+  .header-controls {
+    gap: 0;
+    margin-right: 2px;
   }
 
   .lectionary-switch button {
-    padding: 0 10px;
+    padding: 0 6px;
   }
 
   .wheel-center {

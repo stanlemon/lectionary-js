@@ -16,12 +16,17 @@
 		<link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 		<script>
-			// Until the app replaces a static page, hide what it will change: the
-			// layout for wide screens, and the readings if the reader uses the 3-year.
+			// Use the reader's color mode from the first paint. Until the app replaces
+			// a static page, hide what it will change: the layout for wide screens,
+			// and the readings if the reader uses the 3-year.
 			{
-				const { classList } = document.documentElement;
+				const { classList, dataset } = document.documentElement;
 				classList.add("app-loading");
 				try {
+					const mode = localStorage.getItem("color-mode");
+					if (mode === "light" || mode === "dark") {
+						dataset.colorMode = mode;
+					}
 					if (localStorage.getItem("lectionary-type") === "3yr") {
 						classList.add("prefers-3yr");
 					}

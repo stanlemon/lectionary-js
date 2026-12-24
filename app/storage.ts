@@ -10,6 +10,14 @@ export function readPreference(key: string): string | null {
   }
 }
 
+export function clearPreference(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // There is nothing to clear.
+  }
+}
+
 export function savePreference(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);

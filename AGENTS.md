@@ -81,7 +81,8 @@ The library is the primary artifact. Key pieces:
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
 - **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.
-- **`SiteHeader.tsx`** — Skip link, site name, view tabs, lectionary switch, and footer.
+- **`SiteHeader.tsx`** — Skip link, site name, view tabs, lectionary switch, color mode button, and footer.
+- **`colorMode.ts`** — The light or dark mode in use. It follows the device until the reader chooses the other mode, which `localStorage` keeps as `color-mode`. Going back to the device's mode clears the choice.
 
 The typeface, Ysabeau Office, is self-hosted through `@fontsource-variable/ysabeau-office`. It is a dev dependency because only the app uses it. `App.css` sizes a local fallback font to match it, so that text does not move when the typeface arrives; a new typeface needs new numbers there.
 
@@ -146,17 +147,19 @@ verify Sunday-matching behavior should assert against `0`.
 
 ## Styling & Dark Mode
 
-All styles live in `app/App.css`. The app supports `prefers-color-scheme: dark` and must remain fully legible in both light and dark mode at every layout:
+All styles live in `app/App.css`. The app has a light and a dark mode and must remain fully legible in both light and dark mode at every layout:
 
 - **Desktop (> 900px)** — full calendar grid with readings inside the cells, and the whole wheel beside the week's panel. Spacing tightens at 1100px.
 - **Compact (≤ 900px)** — tappable date grid with a `.day-panel` for the selected day, and the foot of the wheel above the week's panel. `COMPACT_LAYOUT` in `useMediaQuery.ts` must match this breakpoint, because it also changes the markup. Both apply to screens only, so that a printed month keeps its readings.
 - **Phone (≤ 740px)** — two-line site name, tabs on their own row, and everything in one column.
 
+The mode is the `color-scheme` of `<html>`: the device's, unless `data-color-mode` holds the reader's choice. The script in `index.html` sets that attribute before the first paint. Don't use `@media (prefers-color-scheme)` in styles, because it ignores the choice. Paper always follows the device.
+
 ### Color rules
 
 When adding or changing any color, background, border, or outline:
 
-1. **Use the custom properties** at the top of `App.css`. The dark values are in the `@media (prefers-color-scheme: dark)` block below them. A new property needs a value in both.
+1. **Use the custom properties** at the top of `App.css`. Write a color that differs between the modes once, as `light-dark(light, dark)`. The build converts it for browsers without that function.
 2. **Liturgical colors come in three strengths.** `cloth-*` with `cloth-full` (Sundays and festivals) or `cloth-tint` (weekdays) colors the calendar and panel, and `fill-*` / `stroke-*` colors the wheel, logo, and dots on navy. All seven colors need all three.
 3. **White and black need an edge.** White cloth has gold edges, and in dark mode it is ivory with dark text. White dots on pale and black dots on navy have an outline.
 4. **The header, hero, and wheel stay navy in both modes.** Text on them must not use the page's ink color.
