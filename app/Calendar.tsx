@@ -133,10 +133,10 @@ function CalendarCell({
       ))}
       {primary && (commemoration || day.dailyReadings.length > 0) && (
         <span className="cell-group">
+          <span className="visually-hidden">Daily readings</span>
           {commemoration && (
             <span className="cell-detail">{commemoration}</span>
           )}
-          <span>Daily readings</span>
           <CellPassages readings={day.dailyReadings} />
         </span>
       )}
@@ -217,8 +217,8 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
       ))}
       {primary && (day.commemoration || day.dailyReadings.length > 0) && (
         <div className="day-panel-group">
-          <h3>Daily readings</h3>
-          {day.commemoration && <div>{day.commemoration}</div>}
+          <h3 className="visually-hidden">Daily readings</h3>
+          {day.commemoration && <strong>{day.commemoration}</strong>}
           <PanelReadings readings={day.dailyReadings} />
         </div>
       )}
