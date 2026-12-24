@@ -29,7 +29,6 @@ import {
 import { ProperText } from "./ProperText";
 import { getDayPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
-import { useIsStaticPage } from "./StaticPage";
 import { getWedgePath, type WheelShape } from "./wheelGeometry";
 
 type HeadingLevel = 2 | 3;
@@ -87,9 +86,6 @@ const textTypes = new Set(
     )
     .map(({ type }) => type)
 );
-// Static pages leave out the gradual and the verse: only the collects and
-// introits are known to be in the public domain.
-const staticTextTypes = new Set([20, 23]);
 
 function HeroArc({
   arc: { className, viewBox, transform, shape, reach },
@@ -290,8 +286,7 @@ function ObservancePropers({
   observance: Observance;
   level: HeadingLevel;
 }) {
-  const shownTypes = useIsStaticPage() ? staticTextTypes : textTypes;
-  const texts = observance.propers.filter(({ type }) => shownTypes.has(type));
+  const texts = observance.propers.filter(({ type }) => textTypes.has(type));
   return (
     <>
       <ReadingCards level={level} readings={observance.readings} />

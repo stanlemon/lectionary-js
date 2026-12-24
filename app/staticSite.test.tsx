@@ -37,7 +37,7 @@ describe("getStaticFiles", () => {
     expect(getAttribute(page, "time", "datetime")).toBe("2026-12-27");
   });
 
-  it("gives the collects and introits, and leaves other texts to the app", () => {
+  it("gives the texts of the propers", () => {
     const getTexts = (path: string) =>
       [
         ...getPage(`${path}index.html`).querySelectorAll(".proper-section h2"),
@@ -45,6 +45,8 @@ describe("getStaticFiles", () => {
     expect(getTexts("/2026/12/20/")).toEqual([
       "Introit",
       "Collect",
+      "Gradual",
+      "Verse",
       "Daily readings",
     ]);
     expect(getTexts("/2026/12/29/")).toEqual(["Collect"]);
