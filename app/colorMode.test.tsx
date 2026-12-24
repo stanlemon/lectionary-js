@@ -4,8 +4,10 @@ import { vi } from "vitest";
 
 import { App } from "./App";
 
-const [, openingScript] =
-  /<script>(.*?)<\/script>/s.exec(readFileSync("index.html", "utf8")) ?? [];
+const openingScript =
+  new DOMParser()
+    .parseFromString(readFileSync("index.html", "utf8"), "text/html")
+    .querySelector("head script")?.textContent ?? "";
 
 let isDeviceDark = false;
 const listeners = new Set<() => void>();
