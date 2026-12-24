@@ -87,6 +87,9 @@ const textTypes = new Set(
     )
     .map(({ type }) => type)
 );
+// Static pages leave out the gradual and the verse: only the collects and
+// introits are known to be in the public domain.
+const staticTextTypes = new Set([20, 23]);
 
 function HeroArc({
   arc: { className, viewBox, transform, shape, reach },
@@ -287,11 +290,8 @@ function ObservancePropers({
   observance: Observance;
   level: HeadingLevel;
 }) {
-  // Static pages give the references, but not the texts of the propers.
-  const isStaticPage = useIsStaticPage();
-  const texts = isStaticPage
-    ? []
-    : observance.propers.filter(({ type }) => textTypes.has(type));
+  const shownTypes = useIsStaticPage() ? staticTextTypes : textTypes;
+  const texts = observance.propers.filter(({ type }) => shownTypes.has(type));
   return (
     <>
       <ReadingCards level={level} readings={observance.readings} />
@@ -342,11 +342,10 @@ function DailyReadings({ day }: { day: LiturgicalDay }) {
 }
 
 function PlainWeekday({ day }: { day: LiturgicalDay }) {
-  const isStaticPage = useIsStaticPage();
   return (
     <>
       <ReadingCards level={2} readings={day.dailyReadings} />
-      {day.sundayCollect && !isStaticPage && (
+      {day.sundayCollect && (
         <ProperSection level={2} title="Collect">
           <ProperText text={day.sundayCollect} />
         </ProperSection>

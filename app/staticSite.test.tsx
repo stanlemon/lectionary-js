@@ -37,13 +37,18 @@ describe("getStaticFiles", () => {
     expect(getAttribute(page, "time", "datetime")).toBe("2026-12-27");
   });
 
-  it("leaves the texts of the propers to the app", () => {
-    for (const path of ["/2026/12/20/", "/2026/12/29/"]) {
-      const page = getPage(`${path}index.html`);
-      expect(page.querySelector(".reading-card")).not.toBeNull();
-      expect(page.querySelector(".proper-line, .proper-prose")).toBeNull();
-      expect(page.body.textContent).not.toContain("Collect");
-    }
+  it("gives the collects and introits, and leaves other texts to the app", () => {
+    const getTexts = (path: string) =>
+      [
+        ...getPage(`${path}index.html`).querySelectorAll(".proper-section h2"),
+      ].map((heading) => heading.textContent);
+    expect(getTexts("/2026/12/20/")).toEqual([
+      "Introit",
+      "Collect",
+      "Daily readings",
+    ]);
+    expect(getTexts("/2026/12/29/")).toEqual(["Collect"]);
+    expect(files.get("/2026/12/20/index.html")).toContain("Stir up");
   });
 
   it("marks no day of a month as today", () => {
