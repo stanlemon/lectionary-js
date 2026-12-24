@@ -21,7 +21,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --ssr app/prerender.ts --outDir .ssr && node .ssr/prerender.js && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepare": "tsc -p tsconfig.build.json",
     "test": "vitest run",
@@ -46,6 +46,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@fontsource-variable/ysabeau-office": "5.3.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.11",

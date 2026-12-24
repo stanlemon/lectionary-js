@@ -1,0 +1,4 @@
+/today /app/ 200
+/today/ /app/ 200
+/church-year/:year/:month/:day /app/ 200
+/church-year/:year/:month/:day/ /app/ 200

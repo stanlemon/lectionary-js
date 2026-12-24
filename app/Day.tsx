@@ -1,122 +1,358 @@
-import { Fragment, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Link } from "wouter";
 
 import types from "../data/types.json";
-import { createLocalDate } from "../lib/date";
-import type { Proper, ProperDatasetMap } from "../lib/Loader.js";
-import { findColor, findProperByType, getPrecedence } from "../lib/utils";
-import { Week } from "../lib/Week";
+import { createLocalDate, isSameDay } from "../lib/date";
+import { ChevronIcon } from "./ChevronIcon";
+import { ColorDot } from "./ColorDot";
+import { getSunday, getWeekDays } from "./churchYear";
 import {
   addDays,
   formatDatePath,
-  formatLongDate,
-  formatLongDateNoPadding,
-  formatMonthName,
-  formatMonthPath,
-  formatWeekdayName,
+  formatDateRange,
+  formatFullDate,
+  formatShortWeekdayName,
 } from "./dateFormatting";
-import { useLectionary } from "./LectionaryContext";
+import { type AppLoader, useLectionary } from "./LectionaryContext";
+import {
+  formatReference,
+  getAccordanceUrl,
+  getBriefTitle,
+  getColorName,
+  getEsvUrl,
+  getHeading,
+  getHeadingDetail,
+  getLiturgicalDay,
+  type LiturgicalDay,
+  type Observance,
+  type Reading,
+} from "./liturgicalDay";
+import { ProperText } from "./ProperText";
+import { getDayPageTitle } from "./pageInfo";
+import { Reference } from "./Reference";
+import { getWedgePath, type WheelShape } from "./wheelGeometry";
 
-type ProperType = {
-  type: number;
-  name: string;
-  is_reading: boolean;
-  is_viewable?: boolean;
+type HeadingLevel = 2 | 3;
+
+type Arc = {
+  className: string;
+  viewBox: string;
+  transform: string;
+  shape: WheelShape;
+  /** How many weeks to show on each side of the selected one. */
+  reach: number;
 };
 
-type DayPropers = ProperDatasetMap & {
-  lectionary: Proper[];
-  festivals: Proper[];
-  daily: Proper[];
-  commemorations: Proper[];
-};
+/** Pieces of the church year wheel, beside or above the day's title. */
+const ARCS: Arc[] = [
+  {
+    className: "hero-arc hero-arc-side",
+    viewBox: "0 0 330 340",
+    transform: "translate(-140 170)",
+    shape: {
+      center: 0,
+      innerRadius: 320,
+      outerRadius: 400,
+      raise: 26,
+      inset: 8,
+      selectedAngle: 0,
+      direction: 1,
+    },
+    reach: 3,
+  },
+  {
+    className: "hero-arc hero-arc-top",
+    viewBox: "0 0 740 110",
+    transform: "translate(370 -240)",
+    shape: {
+      center: 0,
+      innerRadius: 272,
+      outerRadius: 322,
+      raise: 16,
+      inset: 8,
+      selectedAngle: 90,
+      direction: -1,
+    },
+    reach: 9,
+  },
+];
 
-type LoadedDay = {
-  date: Date;
-  week: number | null;
-  propers: DayPropers;
-  sunday: DayPropers;
-};
+const WEEKS_IN_RING = 52;
 
-type ProperSection = {
-  propers: Proper[];
-  id: string;
-};
+const properNames = new Map(types.map(({ type, name }) => [type, name]));
+const textTypes = new Set(
+  types
+    .filter(
+      ({ is_reading, is_viewable }) => !is_reading && is_viewable !== false
+    )
+    .map(({ type }) => type)
+);
 
-const typesById: Record<number, ProperType> = {};
-types.forEach((type) => {
-  typesById[type.type] = type as ProperType;
-});
-
-function getSectionId(i: number, type: number): string {
-  return `proper_${i}_${typesById[type].name.toLowerCase().replace(" ", "_")}`;
+function HeroArc({
+  arc: { className, viewBox, transform, shape, reach },
+  loader,
+  sunday,
+}: {
+  arc: Arc;
+  loader: AppLoader;
+  sunday: Date;
+}) {
+  const offsets = Array.from({ length: reach * 2 + 1 }, (_, i) => i - reach);
+  return (
+    <svg aria-hidden="true" className={className} viewBox={viewBox}>
+      <g transform={transform}>
+        {offsets.map((offset) => {
+          const { color } = getLiturgicalDay(
+            loader,
+            addDays(sunday, offset * 7)
+          );
+          return (
+            <path
+              className={`fill-${color}${offset === 0 ? " hero-arc-selected" : ""}`}
+              d={getWedgePath(shape, offset, WEEKS_IN_RING, offset === 0)}
+              key={offset}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
 }
 
-function getAccordanceUrl(text: string): string {
-  const end = text.indexOf("-") === -1 ? text.length : text.indexOf("-");
-  const passage = text.replace(" ", "_").substring(0, end);
-  return `accord://read/?#${passage}`;
-}
-
-function handleScrollToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function StaticProperText({ html }: { html: string }) {
-  // biome-ignore lint/security/noDangerouslySetInnerHtml: bundled static liturgical text includes safe markup.
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-function getTitle(day: LoadedDay): string | undefined {
-  const { primary } = getPrecedence({
-    week: day.week,
-    lectionary: day.propers.lectionary,
-    festivals: day.propers.festivals,
-  });
-  const rawPrimaryTitle = findProperByType(primary, 0)?.text;
-  const rawSundayTitle = findProperByType(day.sunday.lectionary, 0)?.text;
-  const primaryTitle =
-    typeof rawPrimaryTitle === "string" ? rawPrimaryTitle : undefined;
-  const sundayTitle =
-    typeof rawSundayTitle === "string" ? rawSundayTitle : undefined;
-  const weekdayTitle =
-    day.date.getDay() === 0
-      ? null
-      : `${formatWeekdayName(day.date)} of ${sundayTitle}`;
-  return primaryTitle || weekdayTitle || sundayTitle;
-}
-
-function scrollToSection(i: number, type: number) {
-  return () => {
-    const section = document.getElementById(getSectionId(i, type));
-    if (!section) {
-      return;
-    }
-    window.scrollTo({
-      top: section.offsetTop - 60,
-      behavior: "smooth",
-    });
-  };
-}
-
-function getSection(
-  propers: Proper[],
-  festivalsPropers: Proper[]
-): ProperSection | null {
-  if (propers.length === 0) {
-    return null;
+function getTitleSize(title: string): string {
+  if (title.length > 34) {
+    return "hero-title-small";
   }
-
-  return {
-    propers,
-    id: propers === festivalsPropers ? "festivals" : "lectionary",
-  };
+  return title.length > 16 ? "hero-title-medium" : "hero-title-large";
 }
 
-function isProperSection(
-  section: ProperSection | null
-): section is ProperSection {
-  return section !== null;
+function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
+  const [primary, ...others] = day.observances;
+  const heading = getHeading(day);
+  const headingDetail = getHeadingDetail(day);
+  const commemoration = primary ? null : day.commemoration;
+  const detail = headingDetail ?? commemoration;
+  const sunday = getSunday(day.date);
+
+  return (
+    <div className="hero">
+      {ARCS.map((arc) => (
+        <HeroArc
+          arc={arc}
+          key={arc.className}
+          loader={loader}
+          sunday={sunday}
+        />
+      ))}
+      <div aria-atomic="true" aria-live="polite">
+        <time className="hero-date" dateTime={day.key}>
+          {formatFullDate(day.date)}
+        </time>
+        <h1 className={getTitleSize(heading)}>{heading}</h1>
+      </div>
+      <div className="hero-details">
+        {detail && <span className="detail">{detail}</span>}
+        <span className="color-label">
+          <ColorDot color={day.color} />
+          {getColorName(day.color)}
+        </span>
+      </div>
+      {headingDetail && commemoration && (
+        <div className="hero-also">{commemoration}</div>
+      )}
+      {others.map(({ title }) => (
+        <div className="hero-also" key={title}>
+          {title}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WeekStrip({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
+  const days = getWeekDays(loader, getSunday(day.date));
+  return (
+    <div className="week-strip">
+      <div className="week-strip-heading">
+        <span>{formatDateRange(days[0].date, days[6].date)}</span>
+        <span>
+          <Link
+            aria-label="Previous week"
+            className="icon-button"
+            to={`/${formatDatePath(addDays(day.date, -7))}/`}
+          >
+            <ChevronIcon direction="left" />
+          </Link>
+          <Link
+            aria-label="Next week"
+            className="icon-button"
+            to={`/${formatDatePath(addDays(day.date, 7))}/`}
+          >
+            <ChevronIcon direction="right" />
+          </Link>
+        </span>
+      </div>
+      <nav aria-label="Days of this week">
+        {days.map(({ key, date, observances: [observance] }) => (
+          <Link
+            aria-current={isSameDay(date, day.date) ? "date" : undefined}
+            key={key}
+            to={`/${formatDatePath(date)}/`}
+          >
+            <span className="week-strip-weekday">
+              {formatShortWeekdayName(date)}
+            </span>{" "}
+            <span className="week-strip-number">{date.getDate()}</span>{" "}
+            {observance && (
+              <>
+                <ColorDot color={observance.color} isNamed />{" "}
+                <span className="week-strip-title">
+                  {getBriefTitle(observance)}
+                </span>
+              </>
+            )}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function EsvLink({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <a href={getEsvUrl(text)} rel="noreferrer" target="_blank">
+      {children}
+    </a>
+  );
+}
+
+function AccordanceLink({ text }: { text: string }) {
+  return (
+    <a
+      aria-label={`Open ${formatReference(text)} in Accordance`}
+      href={getAccordanceUrl(text)}
+      title="Open this reading using Accordance, if you don't have it check it out at http://accordancebible.com"
+    >
+      Accordance
+    </a>
+  );
+}
+
+function ReadingCards({
+  readings,
+  level,
+}: {
+  readings: Reading[];
+  level: HeadingLevel;
+}) {
+  const Heading = `h${level}` as const;
+  return (
+    <div className="reading-cards">
+      {readings.map(({ type, label, text }) => (
+        <section className="reading-card" key={type}>
+          <Heading>{label}</Heading>
+          <div className="reading-reference">
+            <Reference text={text} />
+          </div>
+          <div className="reading-links">
+            <EsvLink text={text}>
+              Read ESV
+              <span className="visually-hidden">: {formatReference(text)}</span>
+            </EsvLink>
+            <AccordanceLink text={text} />
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ProperSection({
+  title,
+  level,
+  children,
+}: {
+  title: string;
+  level: HeadingLevel;
+  children: ReactNode;
+}) {
+  const Heading = `h${level}` as const;
+  return (
+    <section className="proper-section">
+      <Heading>{title}</Heading>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+function ObservancePropers({
+  observance,
+  level,
+}: {
+  observance: Observance;
+  level: HeadingLevel;
+}) {
+  const texts = observance.propers.filter(({ type }) => textTypes.has(type));
+  return (
+    <>
+      <ReadingCards level={level} readings={observance.readings} />
+      {texts.map(({ type, text }) => (
+        <ProperSection
+          key={type}
+          level={level}
+          title={properNames.get(type) ?? ""}
+        >
+          <ProperText text={String(text)} />
+        </ProperSection>
+      ))}
+    </>
+  );
+}
+
+function OtherObservance({ observance }: { observance: Observance }) {
+  const { title, detail, color } = observance;
+  return (
+    <section className="other-observance">
+      <h2>
+        <span>{title}</span>
+        <span className="color-label">
+          <ColorDot color={color} />
+          {getColorName(color)}
+        </span>
+      </h2>
+      {detail && <div className="other-observance-detail">{detail}</div>}
+      <ObservancePropers level={3} observance={observance} />
+    </section>
+  );
+}
+
+function DailyReadings({ day }: { day: LiturgicalDay }) {
+  return (
+    <ProperSection level={2} title="Daily readings">
+      {day.commemoration && (
+        <div className="daily-commemoration">{day.commemoration}</div>
+      )}
+      {day.dailyReadings.map(({ type, label, text }) => (
+        <div className="daily-reading" key={type}>
+          {label}: <EsvLink text={text}>{formatReference(text)}</EsvLink>{" "}
+          <AccordanceLink text={text} />
+        </div>
+      ))}
+    </ProperSection>
+  );
+}
+
+function PlainWeekday({ day }: { day: LiturgicalDay }) {
+  return (
+    <>
+      <ReadingCards level={2} readings={day.dailyReadings} />
+      {day.sundayCollect && (
+        <ProperSection level={2} title="Collect">
+          <ProperText text={day.sundayCollect} />
+        </ProperSection>
+      )}
+    </>
+  );
 }
 
 export default function Day({
@@ -129,174 +365,34 @@ export default function Day({
   day: number | string;
 }) {
   const { loader } = useLectionary();
-  const date = createLocalDate(year, month, dayProp);
-  const yesterday = addDays(date, -1);
-  const tomorrow = addDays(date, 1);
-  const weekCalculator = new Week(date);
-  const week = weekCalculator.getWeek();
-  const sunday = weekCalculator.getSunday();
-
-  const day: LoadedDay = {
-    date,
-    week,
-    propers: loader.load(date, week) as DayPropers,
-    sunday: loader.load(sunday, week) as DayPropers,
-  };
-
-  day.propers.daily = [
-    // Find our commemoration and prepend it to the daily lectionary propers
-    {
-      ...(findProperByType(day.propers.commemorations, 37) ?? {
-        text: "Daily Lectionary",
-      }),
-      type: 0, // Reset commemoration description to title
-    },
-    // Only include the first two daily readings (week takes precedent over month)
-    ...day.propers.daily.slice(0, 2),
-  ];
-
-  // If this is a week day and we have no other propers, append Sunday's collect
-  if (
-    day.propers.lectionary.length === 0 &&
-    day.propers.festivals.length === 0
-  ) {
-    const sundayCollect = findProperByType(day.sunday.lectionary, 20);
-
-    // TODO: Adjust the title
-    if (sundayCollect) {
-      day.propers.daily.splice(1, 0, sundayCollect);
-    }
-  }
-
-  const title = getTitle(day);
-  const { primary, secondary } = getPrecedence({
-    week,
-    lectionary: day.propers.lectionary,
-    festivals: day.propers.festivals,
-  });
-  const colorName = findColor(primary, secondary, day.sunday.lectionary);
-  const colorClassName = colorName?.toLowerCase();
+  const day = getLiturgicalDay(loader, createLocalDate(year, month, dayProp));
+  const [primary, ...others] = day.observances;
+  const title = getDayPageTitle(day);
 
   useEffect(() => {
-    document.title = `${title} · Lutheran Lectionary`;
+    document.title = title;
   }, [title]);
 
-  const propersSections = [
-    getSection(primary, day.propers.festivals),
-    getSection(secondary, day.propers.festivals),
-    { propers: day.propers.daily, id: "daily" },
-  ]
-    .filter(isProperSection)
-    .filter((section) => section.propers.length > 0);
-
   return (
-    <div className="propers">
-      <nav>
-        <Link to={`/${formatDatePath(yesterday)}/`}>
-          &laquo; {formatLongDateNoPadding(yesterday)}
-        </Link>
-        <Link className="text-center" to={`/${formatMonthPath(date)}/`}>
-          {formatMonthName(date)}
-        </Link>
-        <Link to={`/${formatDatePath(tomorrow)}/`}>
-          {formatLongDateNoPadding(tomorrow)} &raquo;
-        </Link>
-      </nav>
-
-      <br />
-
-      <div className="day-date-row">
-        <h2 className={colorClassName}>{formatLongDate(date)}</h2>
-        {colorName && (
-          <span className={`parament-pill parament-pill-${colorClassName}`}>
-            {colorName}
-          </span>
+    <main className="day" id="main" tabIndex={-1}>
+      <Hero day={day} loader={loader} />
+      <div className="day-content">
+        <WeekStrip day={day} loader={loader} />
+        {primary ? (
+          <>
+            <ObservancePropers level={2} observance={primary} />
+            {others.map((observance) => (
+              <OtherObservance
+                key={observance.fullTitle}
+                observance={observance}
+              />
+            ))}
+            <DailyReadings day={day} />
+          </>
+        ) : (
+          <PlainWeekday day={day} />
         )}
       </div>
-      <h3 className={colorClassName}>{title}</h3>
-
-      <br />
-
-      {propersSections.map(({ propers, id }, i) => (
-        <Fragment key={`propers-toc-${id}`}>
-          <h4 className={findColor(propers)?.toLowerCase()}>
-            {findProperByType(propers, 0)?.text}
-          </h4>
-          <ol>
-            {propers
-              .filter((proper) => typesById[proper.type]?.is_viewable ?? true)
-              .map((proper) => (
-                <li key={`propers-toc-${id}-${proper.type}`}>
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={scrollToSection(i, proper.type)}
-                  >
-                    {typesById[proper.type].name}
-                    {typesById[proper.type].is_reading && <>: {proper.text}</>}
-                  </button>
-                </li>
-              ))}
-          </ol>
-        </Fragment>
-      ))}
-      <br />
-      {propersSections.map(({ propers, id }, i) => (
-        <Fragment key={`propers-${id}`}>
-          <h2 className={findColor(propers)?.toLowerCase()}>
-            {findProperByType(propers, 0)?.text}
-          </h2>
-          <hr />
-          {propers
-            .filter((proper) => typesById[proper.type]?.is_viewable ?? true)
-            .map((proper) => (
-              <div
-                id={getSectionId(i, proper.type)}
-                key={`propers-${id}-${proper.type}`}
-              >
-                <h3>
-                  {typesById[proper.type].name}
-
-                  {typesById[proper.type].is_reading && (
-                    <>
-                      &nbsp;&middot;&nbsp;
-                      <a
-                        target="_blank"
-                        rel="noreferrer"
-                        href={`https://www.biblegateway.com/passage/?search=${proper.text}&version=ESV`}
-                      >
-                        {proper.text}
-                      </a>
-                      &nbsp;
-                      <a
-                        title="Open this reading using Accordance, if you don't have it check it out at http://accordancebible.com"
-                        href={getAccordanceUrl(String(proper.text))}
-                      >
-                        <i className="accordance-icon" />
-                      </a>
-                    </>
-                  )}
-                </h3>
-                {!typesById[proper.type].is_reading && (
-                  // proper.text contains HTML markup (e.g. <i>, <b>, <br />)
-                  // from bundled static JSON files, not user input.
-                  <StaticProperText html={String(proper.text)} />
-                )}
-                <div className="text-right">
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={handleScrollToTop}
-                  >
-                    top
-                  </button>
-                </div>
-                <hr />
-              </div>
-            ))}
-          <br />
-        </Fragment>
-      ))}
-    </div>
+    </main>
   );
 }

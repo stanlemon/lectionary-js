@@ -1,43 +1,43 @@
-import "./App.css";
+import { Redirect, Route, Router, Switch } from "wouter";
 
-import { createRoot } from "react-dom/client";
-import { Route, Router, Switch } from "wouter";
-import { useHashLocation } from "wouter/use-hash-location";
-
+import { createLocalDate } from "../lib/date";
 import Calendar from "./Calendar";
+import ChurchYear from "./ChurchYear";
 import Day from "./Day";
-import {
-  LECTIONARY_1YR,
-  LectionaryProvider,
-  useLectionary,
-} from "./LectionaryContext";
+import { LectionaryProvider } from "./LectionaryContext";
+import { getLastView, YEAR_VIEW } from "./lastView";
+import { OPENING_VIEW, RouteChange } from "./RouteChange";
+import { SiteFooter, SiteHeader } from "./SiteHeader";
 
-function LectionaryToggle() {
-  const { lectionaryType, toggleLectionary } = useLectionary();
-  const label = lectionaryType === LECTIONARY_1YR ? "1 Year" : "3 Year";
-  return (
-    <button
-      type="button"
-      className="lectionary-toggle"
-      onClick={toggleLectionary}
-      aria-label={`Switch lectionary: currently ${label}`}
-    >
-      {label}
-    </button>
+function Home() {
+  const today = new Date();
+  return getLastView() === YEAR_VIEW ? (
+    <Redirect replace state={OPENING_VIEW} to="/church-year/" />
+  ) : (
+    <Calendar year={today.getFullYear()} month={today.getMonth() + 1} />
   );
 }
 
-export function App() {
+export function App({ ssrPath }: { ssrPath?: string }) {
   const today = new Date();
 
   return (
     <LectionaryProvider>
-      <header className="title-bar">
-        <h1>Lutheran Lectionary</h1>
-        <LectionaryToggle />
-      </header>
-      <Router hook={useHashLocation}>
+      <Router ssrPath={ssrPath}>
+        <RouteChange />
+        <SiteHeader />
         <Switch>
+          <Route path="/church-year/:year?/:month?/:day?">
+            {({ year, month, day }) => (
+              <ChurchYear
+                date={
+                  year && month && day
+                    ? createLocalDate(year, month, day)
+                    : today
+                }
+              />
+            )}
+          </Route>
           <Route path="/:year/:month/">
             {({ month, year }) => <Calendar year={year} month={month} />}
           </Route>
@@ -54,30 +54,11 @@ export function App() {
             />
           </Route>
           <Route>
-            <Calendar year={today.getFullYear()} month={today.getMonth() + 1} />
+            <Home />
           </Route>
         </Switch>
+        <SiteFooter />
       </Router>
-      <footer>
-        Copyright &copy;{" "}
-        <a
-          target="_blank"
-          rel="noopener noreferrer"
-          href="https://stanlemon.com"
-        >
-          Stan Lemon
-        </a>
-        .{" "}
-        <a href="https://github.com/stanlemon/lectionary-js">
-          Check out the source code.
-        </a>
-      </footer>
     </LectionaryProvider>
   );
-}
-
-const container = document.getElementById("root");
-if (container) {
-  const root = createRoot(container);
-  root.render(<App />);
 }
