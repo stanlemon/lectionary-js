@@ -125,7 +125,7 @@ describe("Day", () => {
     renderDay(2023, 12, 24);
     expect(getTitle()).toHaveTextContent("Rorate coeli");
     expect(
-      screen.getByRole("heading", { level: 2, name: /^Also Eve of/ })
+      screen.getByRole("heading", { level: 2, name: /^Eve of/ })
     ).toBeVisible();
   });
 
@@ -141,7 +141,7 @@ describe("Day", () => {
       expect(
         screen.getByRole("heading", {
           level: 2,
-          name: new RegExp(`^Also ${second}`),
+          name: new RegExp(`^${second}`),
         })
       ).toBeVisible();
     }

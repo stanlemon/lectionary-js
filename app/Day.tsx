@@ -156,7 +156,7 @@ function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
       </div>
       {others.map(({ title }) => (
         <div className="hero-also" key={title}>
-          Also {title}
+          {title}
         </div>
       ))}
     </div>
@@ -308,7 +308,7 @@ function OtherObservance({ observance }: { observance: Observance }) {
   return (
     <section className="other-observance">
       <h2>
-        <span>Also {title}</span>
+        <span>{title}</span>
         <span className="color-label">
           <ColorDot color={color} />
           {getColorName(color)}

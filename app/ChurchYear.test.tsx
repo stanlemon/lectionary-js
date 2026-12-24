@@ -76,7 +76,7 @@ describe("ChurchYear", () => {
     const days = panel.getAllByRole("listitem");
     expect(days).toHaveLength(6);
     expect(days[3]).toHaveTextContent("Maundy Thursday");
-    expect(days[3]).toHaveTextContent("Also Annunciation of our Lord");
+    expect(days[3]).toHaveTextContent("Annunciation of our Lord");
     expect(within(days[3]).getByRole("link")).toHaveAttribute(
       "href",
       "/2027/03/25/"

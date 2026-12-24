@@ -53,11 +53,6 @@ function WeekdayRow({ day }: { day: LiturgicalDay }) {
               )}
             </span>
           )}
-          {others.map((observance) => (
-            <span className="week-day-also" key={observance.fullTitle}>
-              Also {observance.title}
-            </span>
-          ))}
           <span className="week-day-passages">
             {passages.map((passage, i) => (
               <span key={passage}>
@@ -66,6 +61,11 @@ function WeekdayRow({ day }: { day: LiturgicalDay }) {
               </span>
             ))}
           </span>
+          {others.map((observance) => (
+            <span className="week-day-also" key={observance.fullTitle}>
+              {observance.title}
+            </span>
+          ))}
         </span>
       </Link>
     </li>
@@ -98,7 +98,7 @@ function WeekSummary({
         {primary?.detail && <div className="detail">{primary.detail}</div>}
         {others.map((observance) => (
           <div className="week-also" key={observance.fullTitle}>
-            Also {observance.title}
+            {observance.title}
           </div>
         ))}
       </div>

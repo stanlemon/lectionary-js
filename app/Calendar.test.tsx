@@ -112,7 +112,7 @@ describe("Calendar", () => {
     renderCalendar(2027, 3);
     const cell = getCell("March 25, 2027");
     expect(cell).toHaveTextContent("Maundy Thursday");
-    expect(cell).toHaveTextContent("Also Annunciation of our Lord");
+    expect(cell).toHaveTextContent("Annunciation of our Lord");
   });
 
   it("shows every reading and commemoration of a day", () => {
@@ -201,7 +201,6 @@ describe("Calendar", () => {
         renderCalendar(year, month);
         const panel = select(`${date}\\b`);
         expect(panel.getByRole("heading", { name: first })).toBeVisible();
-        expect(panel.getByText(`Also ${second}`)).toBeVisible();
         expect(panel.getByRole("heading", { name: second })).toBeVisible();
         expect(panel.getAllByText("Gospel")).toHaveLength(2);
       }

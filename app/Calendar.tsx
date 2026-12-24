@@ -127,7 +127,7 @@ function CalendarCell({
       <CellPassages readings={primary?.readings ?? day.dailyReadings} />
       {others.map(({ title, readings }) => (
         <span className="cell-group" key={title}>
-          <span className="cell-also">Also {title}</span>
+          <span className="cell-also">{title}</span>
           <CellPassages readings={readings} />
         </span>
       ))}
@@ -202,7 +202,10 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
         <h2>{title}</h2>
         {primary?.detail && <strong>{primary.detail}</strong>}
         {others.map((observance) => (
-          <div key={observance.title}>Also {observance.title}</div>
+          // The panel shows this name with its readings; here it is announced.
+          <div className="visually-hidden" key={observance.title}>
+            {observance.title}
+          </div>
         ))}
         {!primary && day.commemoration && day.commemoration !== title && (
           <strong>{day.commemoration}</strong>
