@@ -1,4 +1,4 @@
-# Cloudflare Pages runs `npm run build` and publishes dist/ to lectionary.stanlemon.com.
+# Cloudflare Pages builds the web app and publishes dist/ to lectionary.stanlemon.com.
 name = "lectionary-js"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-10-01"
