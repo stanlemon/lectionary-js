@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { Router } from "wouter";
 
 import { createLocalDate } from "../lib/date";
 import { App } from "./App";
@@ -8,7 +9,11 @@ import {
   formatMonthPath,
   formatMonthYear,
 } from "./dateFormatting";
-import { getLoader, LECTIONARY_1YR } from "./LectionaryContext";
+import {
+  getLoader,
+  LECTIONARY_1YR,
+  LectionaryProvider,
+} from "./LectionaryContext";
 import { getLiturgicalDay } from "./liturgicalDay";
 import {
   CHURCH_YEAR_DESCRIPTION,
@@ -18,6 +23,7 @@ import {
   getMonthPageTitle,
   SITE_NAME,
 } from "./pageInfo";
+import { SiteHeader } from "./SiteHeader";
 import { StaticPageContext } from "./StaticPage";
 
 const SITE_URL = "https://lectionary.stanlemon.com";
@@ -100,6 +106,21 @@ function renderPage(template: string, page: Page): string {
   );
 }
 
+/**
+ * The header alone, to show until the app has a page's content. Neither view is
+ * current, because these addresses can open either.
+ */
+function renderHeader(): string {
+  const header = renderToStaticMarkup(
+    <LectionaryProvider>
+      <Router ssrPath="/app/">
+        <SiteHeader />
+      </Router>
+    </LectionaryProvider>
+  );
+  return `<div id="root"><div class="static-page">${header.replace(' aria-current="page"', "")}</div></div>`;
+}
+
 /** The home page depends on the reader, so only its links are static. */
 function renderHome(template: string, years: number[]): string {
   const [, title = ""] = TITLE.exec(template) ?? [];
@@ -124,7 +145,7 @@ function renderHome(template: string, years: number[]): string {
     template,
     `${getHeadTags({ path: "/", title, description })}
 		<script type="application/ld+json">${website}</script>`,
-    `${ROOT}
+    `${renderHeader()}
 		<noscript>
 			<h1>${SITE_NAME}</h1>
 			<p>${description}</p>
@@ -168,10 +189,9 @@ export function* getStaticFiles(
 
   // The app without a page of its own, for addresses that have none. Outside
   // the static years it still shows the day, but nothing should index it.
-  const shell = template.replace(
-    "<title>",
-    '<meta name="robots" content="noindex"><title>'
-  );
+  const shell = template
+    .replace("<title>", '<meta name="robots" content="noindex"><title>')
+    .replace(ROOT, renderHeader);
   yield ["/app/index.html", shell];
   yield ["/404.html", shell];
 }

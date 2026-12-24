@@ -9,7 +9,7 @@ import {
   hasReadings,
 } from "../lib/utils";
 import { Week } from "../lib/Week";
-import { formatDateKey, formatWeekdayName } from "./dateFormatting";
+import { addDays, formatDateKey, formatWeekdayName } from "./dateFormatting";
 import type { AppLoader } from "./LectionaryContext";
 
 const COLORS = [
@@ -154,15 +154,40 @@ function loadPropers(
   );
 }
 
+type LiturgicalSunday = { week: number | null; propers: Proper[] };
+
+const sundaysByLoader = new WeakMap<AppLoader, Map<string, LiturgicalSunday>>();
+
+/**
+ * The days of a week share its number and its Sunday's propers. Week counts
+ * from the date's own year, so a week that spans New Year's Day is kept twice.
+ */
+function getLiturgicalSunday(loader: AppLoader, date: Date): LiturgicalSunday {
+  let sundays = sundaysByLoader.get(loader);
+  if (!sundays) {
+    sundays = new Map();
+    sundaysByLoader.set(loader, sundays);
+  }
+
+  const sundayDate = addDays(date, -date.getDay());
+  const key = `${date.getFullYear()} ${formatDateKey(sundayDate)}`;
+  let sunday = sundays.get(key);
+  if (!sunday) {
+    const week = new Week(date).getWeek();
+    const propers = loadPropers(loader, sundayDate, week).lectionary;
+    sunday = { week, propers };
+    sundays.set(key, sunday);
+  }
+  return sunday;
+}
+
 function createDay(loader: AppLoader, date: Date): LiturgicalDay {
-  const calculator = new Week(date);
-  const week = calculator.getWeek();
+  const { week, propers: sunday } = getLiturgicalSunday(loader, date);
   const { lectionary, festivals, daily, commemorations } = loadPropers(
     loader,
     date,
     week
   );
-  const sunday = loadPropers(loader, calculator.getSunday(), week).lectionary;
   const display = getDisplayPropers({ week, lectionary, festivals });
   // The three-year datasets have no entry for this one Sunday.
   const isUntitledSunday =

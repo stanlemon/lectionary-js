@@ -1,3 +1,14 @@
+/* Arial and its like, sized to match Ysabeau Office, so that nothing moves when
+   the typeface arrives. */
+@font-face {
+  font-family: "Ysabeau Office Fallback";
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 92.7%;
+  ascent-override: 113.7%;
+  descent-override: 31.2%;
+  line-gap-override: 0%;
+}
+
 /* Colors ------------------------------------------------------------------ */
 
 :root {
@@ -93,7 +104,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family:
-    "Ysabeau Office Variable", "Ysabeau Office", "Gill Sans", Optima, sans-serif;
+    "Ysabeau Office Variable", "Ysabeau Office", "Ysabeau Office Fallback", "Gill Sans", Optima, sans-serif;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
