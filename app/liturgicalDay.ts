@@ -54,8 +54,10 @@ export type LiturgicalDay = {
   dailyReadings: Reading[];
   /** The full title of the Sunday that begins this week. */
   sundayTitle: string;
-  /** A brief name for this week: "Advent 4". */
+  /** This week's name, after its Sunday: "Rorate coeli". */
   weekName: string;
+  /** What the week is also called: "Advent 4", or null. */
+  weekDetail: string | null;
   /** The Sunday's collect, which is prayed through the following week. */
   sundayCollect: string | null;
 };
@@ -214,7 +216,8 @@ function createDay(loader: AppLoader, date: Date): LiturgicalDay {
       getText(commemorations, 37)?.replace(/\s*\\\s*/, " ") ?? null,
     dailyReadings: getReadings(daily, DAILY_READINGS),
     sundayTitle,
-    weekName: week === null ? "Christmas week" : (detail ?? title),
+    weekName: week === null ? "Christmas week" : title,
+    weekDetail: week === null ? null : detail,
     sundayCollect: getText(sunday, 20),
   };
 }
@@ -254,20 +257,26 @@ export function getFullTitle(day: LiturgicalDay): string {
   );
 }
 
-/** A week's name within a phrase: "Advent 4" or "the Sunday after Christmas". */
+/** A week's name within a phrase: "Rogate" or "the Sunday after Christmas". */
 function getWeekPhrase({ weekName }: LiturgicalDay): string {
   return weekName
     .replace(/^The /, "the ")
     .replace(/^(?:Second )?Sunday after /, "the $&");
 }
 
-/** The title used in headings: "Rorate coeli" or "Tuesday of Advent 4". */
+/** The title used in headings: "Rorate coeli" or "Tuesday of Rorate coeli". */
 export function getHeading(day: LiturgicalDay): string {
   return (
     day.observances[0]?.title ||
     (day.isSunday && day.sundayTitle) ||
     `${formatWeekdayName(day.date)} of ${getWeekPhrase(day)}`
   );
+}
+
+/** What the heading's title is also called: "Advent 4", or null. */
+export function getHeadingDetail(day: LiturgicalDay): string | null {
+  const [primary] = day.observances;
+  return primary ? primary.detail : day.weekDetail;
 }
 
 /** An observance's name for lists and other small spaces. */

@@ -186,8 +186,9 @@ describe("Calendar", () => {
 
       const weekday = select("December 2,");
       expect(
-        weekday.getByRole("heading", { name: "Thursday of Advent 1" })
+        weekday.getByRole("heading", { name: "Thursday of Ad Te Levavi" })
       ).toBeVisible();
+      expect(weekday.getByText("Advent 1")).toBeVisible();
       expect(weekday.getByText("First reading")).toBeVisible();
     });
 

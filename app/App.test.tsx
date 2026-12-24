@@ -65,7 +65,7 @@ describe("App", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("12/22/2026") });
     renderAt("/today");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Tuesday of Advent 4" })
+      screen.getByRole("heading", { level: 1, name: "Tuesday of Rorate coeli" })
     ).toBeInTheDocument();
   });
 

@@ -19,6 +19,7 @@ import {
   getAccordanceUrl,
   getBriefTitle,
   getHeading,
+  getHeadingDetail,
   getLiturgicalDay,
   getPassages,
   splitTitle,
@@ -86,6 +87,7 @@ describe("liturgicalDay", () => {
       const thursday = getLiturgicalDay(loader, createLocalDate(2022, 12, 29));
       expect(thursday.observances).toEqual([]);
       expect(getHeading(thursday)).toBe("Thursday of Christmas week");
+      expect(getHeadingDetail(thursday)).toBeNull();
     }
   );
 
@@ -110,6 +112,15 @@ describe("liturgicalDay", () => {
     expect(
       getHeading(getLiturgicalDay(loader, createLocalDate(2027, 1, 5)))
     ).toBe("Tuesday of the Second Sunday after Christmas");
+  });
+
+  it.each([
+    [LECTIONARY_1YR, "Wednesday of Rogate", "Easter 6"],
+    [LECTIONARY_3YR, "Wednesday of Easter 6", null],
+  ])("names a weekday for its Sunday (%s)", (type, heading, detail) => {
+    const day = getLiturgicalDay(getLoader(type), createLocalDate(2027, 5, 5));
+    expect(getHeading(day)).toBe(heading);
+    expect(getHeadingDetail(day)).toBe(detail);
   });
 
   it("splits a title from its parenthetical", () => {

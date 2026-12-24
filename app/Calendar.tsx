@@ -19,6 +19,7 @@ import { CALENDAR_VIEW, useRememberView } from "./lastView";
 import {
   getColorName,
   getHeading,
+  getHeadingDetail,
   getLiturgicalDay,
   getPassages,
   type LiturgicalDay,
@@ -188,6 +189,9 @@ function PanelReadings({ readings }: { readings: Reading[] }) {
 function DayPanel({ day }: { day: LiturgicalDay }) {
   const [primary, ...others] = day.observances;
   const title = getOwnTitle(day) ?? day.commemoration ?? getHeading(day);
+  // A commemoration that serves as the title has no other name.
+  const detail =
+    primary || title === getHeading(day) ? getHeadingDetail(day) : null;
 
   return (
     <section
@@ -200,7 +204,7 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
           <span>{getColorName(day.color)}</span>
         </div>
         <h2>{title}</h2>
-        {primary?.detail && <strong>{primary.detail}</strong>}
+        {detail && <strong>{detail}</strong>}
         {others.map((observance) => (
           // The panel shows this name with its readings; here it is announced.
           <div className="visually-hidden" key={observance.title}>

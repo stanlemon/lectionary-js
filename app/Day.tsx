@@ -21,6 +21,7 @@ import {
   getColorName,
   getEsvUrl,
   getHeading,
+  getHeadingDetail,
   getLiturgicalDay,
   type LiturgicalDay,
   type Observance,
@@ -128,7 +129,9 @@ function getTitleSize(title: string): string {
 function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
   const [primary, ...others] = day.observances;
   const heading = getHeading(day);
-  const detail = primary ? primary.detail : day.commemoration;
+  const headingDetail = getHeadingDetail(day);
+  const commemoration = primary ? null : day.commemoration;
+  const detail = headingDetail ?? commemoration;
   const sunday = getSunday(day.date);
 
   return (
@@ -154,6 +157,9 @@ function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
           {getColorName(day.color)}
         </span>
       </div>
+      {headingDetail && commemoration && (
+        <div className="hero-also">{commemoration}</div>
+      )}
       {others.map(({ title }) => (
         <div className="hero-also" key={title}>
           {title}

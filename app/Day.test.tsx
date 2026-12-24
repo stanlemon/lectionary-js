@@ -40,7 +40,7 @@ describe("Day", () => {
 
   it("names a weekday after its Sunday and shows the daily readings", () => {
     renderDay(2021, 12, 8);
-    expect(getTitle()).toHaveTextContent("Wednesday of Advent 2");
+    expect(getTitle()).toHaveTextContent("Wednesday of Populus Zion");
     expect(document.title).toBe(
       "Wednesday of Populus Zion (Advent 2) · Lutheran Lectionary"
     );
