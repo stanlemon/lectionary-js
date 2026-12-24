@@ -22,6 +22,7 @@ import {
   getLiturgicalDay,
   getPassages,
   type LiturgicalDay,
+  type Reading,
 } from "./liturgicalDay";
 import { getMonthPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
@@ -77,6 +78,18 @@ function getClothClassName(day: LiturgicalDay, isToday: boolean): string {
     .join(" ");
 }
 
+function CellPassages({ readings }: { readings: Reading[] }) {
+  return (
+    <span className="cell-passages">
+      {getPassages(readings).map((passage) => (
+        <span key={passage}>
+          <Reference text={passage} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function CalendarCell({
   day,
   month,
@@ -89,7 +102,6 @@ function CalendarCell({
   const { date, observances, commemoration } = day;
   const [primary, ...others] = observances;
   const title = getOwnTitle(day);
-  const passages = getPassages(primary?.readings ?? day.dailyReadings);
 
   return (
     <Link
@@ -111,19 +123,23 @@ function CalendarCell({
       {!primary && commemoration && (
         <span className="cell-detail">{commemoration}</span>
       )}
-      {others.map(({ title }) => (
-        <span className="cell-also" key={title}>
-          Also {title}
+      <span className="visually-hidden">{getColorName(day.color)}</span>
+      <CellPassages readings={primary?.readings ?? day.dailyReadings} />
+      {others.map(({ title, readings }) => (
+        <span className="cell-group" key={title}>
+          <span className="cell-also">Also {title}</span>
+          <CellPassages readings={readings} />
         </span>
       ))}
-      <span className="visually-hidden">{getColorName(day.color)}</span>
-      <span className="cell-passages">
-        {passages.map((passage) => (
-          <span key={passage}>
-            <Reference text={passage} />
-          </span>
-        ))}
-      </span>
+      {primary && (commemoration || day.dailyReadings.length > 0) && (
+        <span className="cell-group">
+          {commemoration && (
+            <span className="cell-detail">{commemoration}</span>
+          )}
+          <span>Daily readings</span>
+          <CellPassages readings={day.dailyReadings} />
+        </span>
+      )}
     </Link>
   );
 }
@@ -154,10 +170,24 @@ function CalendarButton({
   );
 }
 
+function PanelReadings({ readings }: { readings: Reading[] }) {
+  return (
+    <dl>
+      {readings.map(({ type, label, text }) => (
+        <div key={type}>
+          <dt>{label}</dt>
+          <dd>
+            <Reference text={text} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function DayPanel({ day }: { day: LiturgicalDay }) {
   const [primary, ...others] = day.observances;
   const title = getOwnTitle(day) ?? day.commemoration ?? getHeading(day);
-  const readings = primary?.readings ?? day.dailyReadings;
 
   return (
     <section
@@ -172,21 +202,26 @@ function DayPanel({ day }: { day: LiturgicalDay }) {
         <h2>{title}</h2>
         {primary?.detail && <strong>{primary.detail}</strong>}
         {others.map((observance) => (
-          <div className="day-panel-also" key={observance.title}>
-            Also {observance.title}
-          </div>
+          <div key={observance.title}>Also {observance.title}</div>
         ))}
+        {!primary && day.commemoration && day.commemoration !== title && (
+          <strong>{day.commemoration}</strong>
+        )}
       </div>
-      <dl>
-        {readings.map(({ type, label, text }) => (
-          <div key={type}>
-            <dt>{label}</dt>
-            <dd>
-              <Reference text={text} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <PanelReadings readings={primary?.readings ?? day.dailyReadings} />
+      {others.map((observance) => (
+        <div className="day-panel-group" key={observance.title}>
+          <h3>{observance.title}</h3>
+          <PanelReadings readings={observance.readings} />
+        </div>
+      ))}
+      {primary && (day.commemoration || day.dailyReadings.length > 0) && (
+        <div className="day-panel-group">
+          <h3>Daily readings</h3>
+          {day.commemoration && <div>{day.commemoration}</div>}
+          <PanelReadings readings={day.dailyReadings} />
+        </div>
+      )}
       <Link className="day-panel-link" to={`/${formatDatePath(day.date)}/`}>
         Open the full propers
       </Link>

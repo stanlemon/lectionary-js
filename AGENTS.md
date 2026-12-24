@@ -76,7 +76,7 @@ The library is the primary artifact. Key pieces:
 - **`LectionaryContext.tsx`** — Owns the active lectionary type, persists it in `localStorage`, and provides the active loader through React context. Its loaders hand the library only the propers whose `day` can match, because the church year loads every day of a year.
 - **`liturgicalDay.ts`** — The model that every view reads days through: titles, color, observances in order of precedence, and readings. Change how a day is described here, not in a view, so that the views keep agreeing.
 - **`churchYear.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
-- **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Compact layouts show a tappable grid and a panel for the selected day.
+- **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Every cell gives all of the day's readings and its commemoration. Compact layouts show a tappable grid and a panel for the selected day.
 - **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings.
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.

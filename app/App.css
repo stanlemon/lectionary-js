@@ -621,8 +621,31 @@ body:has(.church-year) {
   line-height: 1.26;
 }
 
-.cell-passages > span {
+.cell-passages > span,
+.cell-group > span {
   display: block;
+}
+
+/* What follows a day's own readings: other observances, then the daily ones. */
+.cell-group,
+.day-panel-group {
+  border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.cell-group {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.cell-also {
+  font-weight: 700;
+}
+
+/* Sundays have room for these readings on one line. */
+.cloth:first-child .cell-group .cell-passages {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
 }
 
 /* The tappable calendar and the selected day's panel */
@@ -725,6 +748,18 @@ body:has(.church-year) {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   gap: 8px;
+}
+
+.day-panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+}
+
+.day-panel h3 {
+  font-size: 19px;
+  font-weight: 700;
 }
 
 .day-panel dd {

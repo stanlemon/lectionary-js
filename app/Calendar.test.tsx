@@ -115,6 +115,17 @@ describe("Calendar", () => {
     expect(cell).toHaveTextContent("Also Annunciation of our Lord");
   });
 
+  it("shows every reading and commemoration of a day", () => {
+    renderCalendar(2026, 12);
+    const sunday = getCell("December 6, 2026");
+    expect(sunday).toHaveTextContent("Luke 21:25–36");
+    expect(sunday).toHaveTextContent("Nicholas of Myra, Pastor");
+    expect(sunday).toHaveTextContent("Is. 14:1–12");
+    const shared = getCell("December 27, 2026");
+    expect(shared).toHaveTextContent("Luke 2:33–40");
+    expect(shared).toHaveTextContent("John 21:19–24");
+  });
+
   it("names the Sunday that the three-year datasets leave out", () => {
     localStorage.setItem("lectionary-type", "3yr");
     renderCalendar(2027, 1);
@@ -191,7 +202,16 @@ describe("Calendar", () => {
         const panel = select(`${date}\\b`);
         expect(panel.getByRole("heading", { name: first })).toBeVisible();
         expect(panel.getByText(`Also ${second}`)).toBeVisible();
+        expect(panel.getByRole("heading", { name: second })).toBeVisible();
+        expect(panel.getAllByText("Gospel")).toHaveLength(2);
       }
     );
+
+    it("gives the daily readings of a Sunday", () => {
+      renderCalendar(2026, 12);
+      const panel = select("December 6");
+      expect(panel.getByText("Nicholas of Myra, Pastor")).toBeVisible();
+      expect(panel.getByText("First reading")).toBeVisible();
+    });
   });
 });
