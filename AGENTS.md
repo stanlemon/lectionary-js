@@ -73,7 +73,7 @@ The library is the primary artifact. Key pieces:
 - **`App.tsx`** — Root router (wouter, real paths). Routes: `/`, `/:year/:month/`, `/:year/:month/:day/`, `/today`, and `/church-year/:year?/:month?/:day?`. `/` reopens the last view used (`lastView.ts`, kept in `localStorage`), or the calendar the first time.
 - **`main.tsx` / `hashLinks.ts`** — Browser entry. Mounts `App` and opens old hash addresses (`/#/2026/12/20/`) at their paths.
 - **`staticSite.tsx` / `prerender.ts` / `pageInfo.ts`** — Static pages for search engines and readers without JavaScript; see Build & Config. `pageInfo.ts` has every page's title and description.
-- **`LectionaryContext.tsx`** — Owns the active lectionary type, persists it in `localStorage`, and provides the active loader through React context.
+- **`LectionaryContext.tsx`** — Owns the active lectionary type, persists it in `localStorage`, and provides the active loader through React context. Its loaders hand the library only the propers whose `day` can match, because the church year loads every day of a year.
 - **`liturgicalDay.ts`** — The model that every view reads days through: titles, color, observances in order of precedence, and readings. Change how a day is described here, not in a view, so that the views keep agreeing.
 - **`churchYear.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
 - **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Compact layouts show a tappable grid and a panel for the selected day.
@@ -83,7 +83,7 @@ The library is the primary artifact. Key pieces:
 - **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.
 - **`SiteHeader.tsx`** — Skip link, site name, view tabs, lectionary switch, and footer.
 
-The typeface, Ysabeau Office, is self-hosted through `@fontsource-variable/ysabeau-office`. It is a dev dependency because only the app uses it.
+The typeface, Ysabeau Office, is self-hosted through `@fontsource-variable/ysabeau-office`. It is a dev dependency because only the app uses it. `App.css` sizes a local fallback font to match it, so that text does not move when the typeface arrives; a new typeface needs new numbers there.
 
 ### Data (`/data`)
 
@@ -100,7 +100,7 @@ JSON files for propers (appointed readings). Entries use either liturgical keys 
 
 Build tooling uses Vite (`vite.config.ts`) and TypeScript (`tsconfig.json`, `tsconfig.build.json`). Tests run via Vitest with jsdom. Biome is configured in `biome.json`.
 
-`pnpm build` also renders static pages into `dist/`: every month and day of the previous, current and next calendar years, `/church-year/`, a sitemap, and `/404.html`. They use the 1-year lectionary and give titles, colors and references, but not the texts of the propers (`StaticPageContext`). The app replaces them once it loads, without hydration. Other addresses get the empty shell, through `public/_redirects` or, outside those years, `404.html`. Code that renders must work without `window` or `document`.
+`pnpm build` also renders static pages into `dist/`: every month and day of the previous, current and next calendar years, `/church-year/`, a sitemap, and `/404.html`. They use the 1-year lectionary and give titles, colors and references, but not the texts of the propers (`StaticPageContext`). The app replaces them once it loads, without hydration. Other addresses get only the site header until then, through `public/_redirects` or, outside those years, `404.html`. So does `/`. Code that renders must work without `window` or `document`. The build puts the stylesheet inside each page (`vite.config.ts`), and `public/_headers` lets browsers keep the hashed files in `/assets/`.
 
 Cloudflare Pages builds and publishes the web app to <https://lectionary.stanlemon.com> when `master` changes, and builds a preview for each other branch. Its settings are in `wrangler.toml`.
 

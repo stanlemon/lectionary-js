@@ -1,8 +1,31 @@
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
+/** Put the stylesheet in the page, so that its first paint needs one request. */
+function inlineStylesheet(): Plugin {
+  return {
+    name: "inline-stylesheet",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_, bundle) {
+      const html = bundle["index.html"];
+      if (html?.type !== "asset") return;
+      html.source = String(html.source).replace(
+        /<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/g,
+        (link, file) => {
+          const css = bundle[file];
+          if (css?.type !== "asset") return link;
+          delete bundle[file];
+          return `<style>${css.source}</style>`;
+        }
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), inlineStylesheet()],
   build: {
     outDir: "dist",
   },

@@ -89,6 +89,19 @@ describe("liturgicalDay", () => {
     }
   );
 
+  it("counts the days after New Year's Day from their own year", () => {
+    // 2028 ends on a Sunday, whose week number differs in the new year.
+    const names = (days: number[]) =>
+      days.map((day) => {
+        const date = addDays(createLocalDate(2028, 12, 31), day);
+        return getLiturgicalDay(loader, date).sundayTitle;
+      });
+    const loader = getLoader(LECTIONARY_1YR);
+    const inOrder = names([0, 2]);
+    expect(inOrder[0]).toContain("after Christmas");
+    expect(inOrder[1]).toContain("after New Year");
+  });
+
   it("names the Sunday that the three-year datasets leave out", () => {
     const loader = getLoader(LECTIONARY_3YR);
     const sunday = getLiturgicalDay(loader, createLocalDate(2027, 1, 3));

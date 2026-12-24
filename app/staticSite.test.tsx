@@ -64,7 +64,6 @@ describe("getStaticFiles", () => {
 
   it("links to every month from the home page without JavaScript", () => {
     const home = files.get("/index.html") ?? "";
-    expect(home).toContain('<div id="root"></div>');
     expect(home.match(/<li>/g)).toHaveLength(13);
     expect(home).toContain('href="/2026/12/">December 2026<');
   });
@@ -72,7 +71,19 @@ describe("getStaticFiles", () => {
   it("keeps the shell for other addresses out of search results", () => {
     const shell = getPage("/404.html");
     expect(getAttribute(shell, "meta[name=robots]", "content")).toBe("noindex");
-    expect(shell.querySelector("#root")?.innerHTML).toBe("");
+  });
+
+  it("shows only the header where the content depends on the app", () => {
+    for (const path of ["/index.html", "/app/index.html", "/404.html"]) {
+      const root = getPage(path).querySelector("#root");
+      const tabs = [...(root?.querySelectorAll(".view-tabs a") ?? [])];
+      expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual([
+        "/",
+        "/church-year/",
+      ]);
+      expect(root?.querySelector("[aria-current]")).toBeNull();
+      expect(root?.querySelector("main")).toBeNull();
+    }
   });
 
   it("rejects a template that it cannot fill", () => {
