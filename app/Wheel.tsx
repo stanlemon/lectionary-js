@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,9 +11,12 @@ import {
 
 import type { ChurchYear } from "./churchWeeks";
 import { formatDateRange, formatMonthName } from "./dateFormatting";
+import { KonamiButtons } from "./KonamiButtons";
 import { getColorName } from "./liturgicalDay";
+import { useKonamiCode } from "./useKonamiCode";
 import { prefersReducedMotion } from "./useMediaQuery";
 import {
+  getPassingWeek,
   getPoint,
   getShortestTurn,
   getSpokeText,
@@ -60,6 +64,9 @@ const COMPACT_LAYOUT: WheelLayout = {
 };
 
 const TURN_DURATION = 500;
+const SPIN_DURATION = 6000;
+/** How many times a spin goes all the way round before it slows to a week. */
+const SPIN_ROUNDS = 4;
 const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const KEY_STEPS: Record<string, number> = {
@@ -69,20 +76,52 @@ const KEY_STEPS: Record<string, number> = {
   ArrowDown: 1,
 };
 
-/** Follow the selected week, turning the wheel there instead of jumping. */
-function useRotation(year: ChurchYear, selected: number): number {
+/** Draw what is left of a movement, from 1 to 0. Returns a way to stop it. */
+function animate(
+  duration: number,
+  draw: (remaining: number) => void,
+  onEnd?: () => void
+): () => void {
+  let startedAt: number | null = null;
+  let frame = 0;
+  const step = (now: number) => {
+    startedAt ??= now;
+    const progress = Math.min(1, (now - startedAt) / duration);
+    draw((1 - progress) ** 3);
+    if (progress < 1) {
+      frame = requestAnimationFrame(step);
+    } else {
+      onEnd?.();
+    }
+  };
+  draw(1);
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
+ * Follow the selected week, turning the wheel there instead of jumping. A spin
+ * leaves the selection alone until the wheel stops at another week.
+ */
+function useRotation(year: ChurchYear, selected: number) {
   const weekCount = year.weeks.length;
   const { adventYear } = year;
   const sundayTime = year.weeks[selected].sunday.date.getTime();
   const [rotation, setRotation] = useState(selected);
+  const [isSpinning, setIsSpinning] = useState(false);
   const current = useRef(selected);
   const previous = useRef({ adventYear, sundayTime });
+  const stop = useRef(() => {});
+
+  const turnTo = useCallback((value: number) => {
+    current.current = value;
+    setRotation(value);
+  }, []);
 
   useLayoutEffect(() => {
-    const turnTo = (value: number) => {
-      current.current = value;
-      setRotation(value);
-    };
+    // A week that is selected during a spin ends the spin.
+    stop.current();
+    setIsSpinning(false);
     const before = previous.current;
     previous.current = { adventYear, sundayTime };
 
@@ -97,22 +136,31 @@ function useRotation(year: ChurchYear, selected: number): number {
     const turn = isSameYear
       ? getShortestTurn(current.current, selected, weekCount)
       : steps;
-    let startedAt: number | null = null;
-    let frame = 0;
-    const step = (now: number) => {
-      startedAt ??= now;
-      const progress = Math.min(1, (now - startedAt) / TURN_DURATION);
-      turnTo(selected - turn * (1 - progress) ** 3);
-      if (progress < 1) {
-        frame = requestAnimationFrame(step);
-      }
-    };
-    turnTo(selected - turn);
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [adventYear, selected, sundayTime, weekCount]);
+    stop.current = animate(TURN_DURATION, (remaining) =>
+      turnTo(selected - turn * remaining)
+    );
+  }, [adventYear, selected, sundayTime, turnTo, weekCount]);
 
-  return rotation;
+  useEffect(() => () => stop.current(), []);
+
+  /** Spin to a week other than the selected one, which `onStop` selects. */
+  function spin(target: number, onStop: () => void) {
+    if (prefersReducedMotion()) {
+      onStop();
+      return;
+    }
+    stop.current();
+    setIsSpinning(true);
+    const from = current.current % weekCount;
+    const turn = target + weekCount - from + SPIN_ROUNDS * weekCount;
+    stop.current = animate(
+      SPIN_DURATION,
+      (remaining) => turnTo(target - turn * remaining),
+      onStop
+    );
+  }
+
+  return { rotation, isSpinning, spin };
 }
 
 /** Label each month where it starts, but only once if the year has it twice. */
@@ -173,7 +221,10 @@ export function Wheel({
   const { weeks, seasons } = year;
   const layout = isCompact ? COMPACT_LAYOUT : FULL_LAYOUT;
   const { center, innerRadius, outerRadius } = layout;
-  const rotation = useRotation(year, selected);
+  const { rotation, isSpinning, spin } = useRotation(year, selected);
+  // During a spin, the week that is passing stands out, not the selected one.
+  const raised = isSpinning ? getPassingWeek(rotation, weeks.length) : selected;
+  const wheel = useRef<HTMLDivElement>(null);
   const selectedWedge = useRef<SVGPathElement>(null);
   const isUsingKeyboard = useRef(false);
   const months = useMemo(() => getMonthStarts(year), [year]);
@@ -194,6 +245,22 @@ export function Wheel({
       selectedWedge.current?.focus();
     }
   }, [selected, year]);
+
+  const [nextButton, pressButton] = useKonamiCode(() => {
+    if (isSpinning) {
+      return;
+    }
+    // Any week but the selected one.
+    const steps = 1 + Math.floor(Math.random() * (weeks.length - 1));
+    const target = (selected + steps) % weeks.length;
+    // Swiping the code may have scrolled the wheel away.
+    wheel.current?.scrollIntoView?.({ block: "nearest" });
+    spin(target, () => {
+      isUsingKeyboard.current =
+        selectedWedge.current === document.activeElement;
+      onSelect(target);
+    });
+  });
 
   function selectWithKeyboard(event: KeyboardEvent, index: number) {
     event.preventDefault();
@@ -217,90 +284,101 @@ export function Wheel({
   }
 
   return (
-    <div className={`wheel ${isCompact ? "wheel-compact" : "wheel-full"}`}>
-      <svg
-        aria-label="The church year as a ring of weeks"
-        role="group"
-        viewBox={layout.viewBox}
+    <>
+      <div
+        className={`wheel ${isCompact ? "wheel-compact" : "wheel-full"}`}
+        ref={wheel}
       >
-        <g
-          aria-label="Weeks of the church year"
-          onBlur={() => onFocusChange(false)}
-          onFocus={() => onFocusChange(true)}
-          onKeyDown={handleKeyDown}
-          role="radiogroup"
+        <svg
+          aria-label="The church year as a ring of weeks"
+          role="group"
+          viewBox={layout.viewBox}
         >
-          {weeks.map(({ key, title, color, days, sunday }, i) => {
-            const isSelected = i === selected;
-            const range = formatDateRange(sunday.date, days[6].date);
-            return (
-              <path
-                aria-checked={isSelected}
-                aria-label={`${title}, ${range}, ${getColorName(color)}`}
-                className={`wheel-week fill-${color}`}
-                d={getWedgePath(layout, i - rotation, weeks.length, isSelected)}
-                key={key}
-                onClick={() => onSelect(i)}
-                ref={isSelected ? selectedWedge : undefined}
-                role="radio"
-                tabIndex={isSelected ? 0 : -1}
-              >
-                <title>{title}</title>
-              </path>
-            );
-          })}
-        </g>
-        {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: nothing in this group takes focus. */}
-        <g aria-hidden="true">
-          {dots.map(({ key, week, color, offset }) => {
-            const radius =
-              outerRadius +
-              layout.dotGap +
-              (week === selected ? layout.raise : 0);
-            const { x, y } = getPoint(center, radius, angleOf(offset));
-            return (
-              <circle
-                className={`wheel-dot fill-${color}`}
-                cx={x}
-                cy={y}
-                key={key}
-                r="4"
-              />
-            );
-          })}
-          {months.map(({ key, name, offset }) => (
-            <text
-              className="wheel-month"
-              key={key}
-              transform={getTangentTransform(
-                center,
-                outerRadius + layout.monthGap + getLift(offset),
-                angleOf(offset)
-              )}
-            >
-              {name}
-            </text>
-          ))}
-          {seasons.map(({ name, first, last }) => {
-            const { transform, anchor } = getSpokeText(
-              center,
-              innerRadius - layout.seasonGap,
-              angleOf((first + last) / 2)
-            );
-            return (
+          <g
+            aria-label="Weeks of the church year"
+            onBlur={() => onFocusChange(false)}
+            onFocus={() => onFocusChange(true)}
+            onKeyDown={handleKeyDown}
+            role="radiogroup"
+          >
+            {weeks.map(({ key, title, color, days, sunday }, i) => {
+              const isSelected = i === selected;
+              const range = formatDateRange(sunday.date, days[6].date);
+              return (
+                <path
+                  aria-checked={isSelected}
+                  aria-label={`${title}, ${range}, ${getColorName(color)}`}
+                  className={`wheel-week fill-${color}${i === raised ? " wheel-week-raised" : ""}`}
+                  d={getWedgePath(
+                    layout,
+                    i - rotation,
+                    weeks.length,
+                    i === raised
+                  )}
+                  key={key}
+                  onClick={() => onSelect(i)}
+                  ref={isSelected ? selectedWedge : undefined}
+                  role="radio"
+                  tabIndex={isSelected ? 0 : -1}
+                >
+                  <title>{title}</title>
+                </path>
+              );
+            })}
+          </g>
+          {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: nothing in this group takes focus. */}
+          <g aria-hidden="true">
+            {dots.map(({ key, week, color, offset }) => {
+              const radius =
+                outerRadius +
+                layout.dotGap +
+                (week === raised ? layout.raise : 0);
+              const { x, y } = getPoint(center, radius, angleOf(offset));
+              return (
+                <circle
+                  className={`wheel-dot fill-${color}`}
+                  cx={x}
+                  cy={y}
+                  key={key}
+                  r="4"
+                />
+              );
+            })}
+            {months.map(({ key, name, offset }) => (
               <text
-                className="wheel-season"
-                key={`${name}-${first}`}
-                textAnchor={anchor}
-                transform={transform}
+                className="wheel-month"
+                key={key}
+                transform={getTangentTransform(
+                  center,
+                  outerRadius + layout.monthGap + getLift(offset),
+                  angleOf(offset)
+                )}
               >
                 {name}
               </text>
-            );
-          })}
-        </g>
-      </svg>
-      <div className="wheel-center">{children}</div>
-    </div>
+            ))}
+            {seasons.map(({ name, first, last }) => {
+              const { transform, anchor } = getSpokeText(
+                center,
+                innerRadius - layout.seasonGap,
+                angleOf((first + last) / 2)
+              );
+              return (
+                <text
+                  className="wheel-season"
+                  key={`${name}-${first}`}
+                  textAnchor={anchor}
+                  transform={transform}
+                >
+                  {name}
+                </text>
+              );
+            })}
+          </g>
+        </svg>
+        <div className="wheel-center">{children}</div>
+      </div>
+      {nextButton && <KonamiButtons next={nextButton} onPress={pressButton} />}
+    </>
   );
 }

@@ -109,3 +109,8 @@ export function getShortestTurn(
   const turn = (((to - from) % weekCount) + weekCount) % weekCount;
   return turn > weekCount / 2 ? turn - weekCount : turn;
 }
+
+/** The index of the week nearest the selected place as the wheel turns. */
+export function getPassingWeek(rotation: number, weekCount: number): number {
+  return ((Math.round(rotation) % weekCount) + weekCount) % weekCount;
+}

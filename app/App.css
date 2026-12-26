@@ -813,7 +813,7 @@ body:has(.church-year) {
   cursor: pointer;
 }
 
-.wheel-week[aria-checked="true"],
+.wheel-week-raised,
 .hero-arc-selected {
   stroke: var(--gold);
   stroke-width: 4;
@@ -881,6 +881,48 @@ body:has(.church-year) {
   max-width: 8.5em;
   font-size: max(15px, 2.6cqi);
   text-wrap: balance;
+}
+
+/* Over the page, because the swipes before them may have scrolled it. */
+.konami-buttons {
+  position: fixed;
+  right: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.konami-buttons button {
+  width: 76px;
+  height: 76px;
+  border: 4px solid var(--gold);
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+  color: var(--navy);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.konami-buttons button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--gold);
+}
+
+.konami-buttons button:focus-visible {
+  outline-color: #ffffff;
 }
 
 .week-panel {
@@ -1764,7 +1806,8 @@ body:has(.church-year) {
 @media (forced-colors: active) {
   .lectionary-switch button[aria-pressed="true"],
   .week-strip nav a[aria-current],
-  .compact-week .cloth[aria-pressed="true"] {
+  .compact-week .cloth[aria-pressed="true"],
+  .konami-buttons button[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
