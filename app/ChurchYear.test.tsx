@@ -214,6 +214,12 @@ describe("ChurchYear", () => {
       }
     }
 
+    function tap(...names: string[]) {
+      for (const name of names) {
+        fireEvent.click(screen.getByRole("button", { name }));
+      }
+    }
+
     beforeEach(() => {
       // Ten weeks on from the selected one.
       vi.spyOn(Math, "random").mockReturnValue(9.5 / 51);
@@ -226,8 +232,20 @@ describe("ChurchYear", () => {
     it.each([
       ["keys", () => pressAll(KEYS)],
       ["keys after a false start", () => pressAll(["ArrowUp", ...KEYS])],
-      ["swipes", () => swipe(SWIPES)],
-      ["swipes with a tap between", () => swipe(["up", "tap", ...SWIPES])],
+      [
+        "swipes and buttons",
+        () => {
+          swipe(SWIPES);
+          tap("B", "A");
+        },
+      ],
+      [
+        "a tap between the swipes and A too early",
+        () => {
+          swipe(["up", "tap", ...SWIPES]);
+          tap("A", "B", "A");
+        },
+      ],
     ])("opens another week with %s", async (_, enter) => {
       renderYear("/2026/12/20/");
       enter();
@@ -239,6 +257,25 @@ describe("ChurchYear", () => {
       pressAll([...KEYS.slice(0, 5), "x", ...KEYS.slice(5)]);
       swipe([...SWIPES.slice(0, 5), "up", ...SWIPES.slice(5)]);
       expect(window.location.pathname).toBe(PATH);
+    });
+
+    it("shows the buttons only between the swipes and the spin", () => {
+      renderYear("/2026/12/20/");
+      const getButton = (name: string) =>
+        screen.queryByRole("button", { name });
+      swipe(SWIPES.slice(0, 7));
+      expect(getButton("B")).toBeNull();
+      swipe(["right"]);
+      expect(getButton("A")).toBeVisible();
+      tap("B");
+      expect(getButton("B")).toHaveAttribute("aria-pressed", "true");
+      expect(window.location.pathname).toBe(PATH);
+      swipe(["down"]);
+      expect(getButton("B")).toBeNull();
+
+      swipe(SWIPES);
+      tap("B", "A");
+      expect(getButton("A")).toBeNull();
     });
 
     it("keeps the swipes from reloading the page only while needed", () => {

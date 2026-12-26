@@ -1,7 +1,10 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 const SWIPES = ["up", "up", "down", "down", "left", "right", "left", "right"];
 const KEYS = [...SWIPES.map((direction) => `arrow${direction}`), "b", "a"];
+
+/** The end of the code, which a touch screen needs buttons for. */
+export type KonamiButton = "b" | "a";
 
 /** How far a finger must move, in pixels, for a swipe instead of a tap. */
 const SWIPE_DISTANCE = 30;
@@ -35,10 +38,14 @@ function getSwipe(x: number, y: number): string | null {
 
 /**
  * Listen for the Konami code: up, up, down, down, left, right, left, right, B
- * and A on a keyboard. On a touch screen, the eight swipes are enough.
+ * and A on a keyboard. On a touch screen, swipes come first. After them, the
+ * button to press next is returned, with a function that presses a button.
  */
-export function useKonamiCode(onEnter: () => void): void {
+export function useKonamiCode(
+  onEnter: () => void
+): [next: KonamiButton | null, press: (button: KonamiButton) => void] {
   const handleEnter = useEffectEvent(onEnter);
+  const [next, setNext] = useState<KonamiButton | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -72,9 +79,8 @@ export function useKonamiCode(onEnter: () => void): void {
       // The swipes also scroll. Keep the ones down from reloading the page.
       root.style.overscrollBehavior =
         progress >= 2 && progress < SWIPES.length ? "contain" : "";
-      if (progress === SWIPES.length) {
-        handleEnter();
-      }
+      // Another swipe takes the buttons away again.
+      setNext(progress === SWIPES.length ? "b" : null);
     };
 
     // Passive, so that the page scrolls as smoothly as without the code.
@@ -91,4 +97,18 @@ export function useKonamiCode(onEnter: () => void): void {
       root.style.overscrollBehavior = "";
     };
   }, []);
+
+  function press(button: KonamiButton) {
+    if (button !== next) {
+      return;
+    }
+    if (button === "b") {
+      setNext("a");
+    } else {
+      setNext(null);
+      onEnter();
+    }
+  }
+
+  return [next, press];
 }

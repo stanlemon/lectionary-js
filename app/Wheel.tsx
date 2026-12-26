@@ -11,6 +11,7 @@ import {
 
 import type { ChurchYear } from "./churchWeeks";
 import { formatDateRange, formatMonthName } from "./dateFormatting";
+import { KonamiButtons } from "./KonamiButtons";
 import { getColorName } from "./liturgicalDay";
 import { useKonamiCode } from "./useKonamiCode";
 import { prefersReducedMotion } from "./useMediaQuery";
@@ -245,7 +246,7 @@ export function Wheel({
     }
   }, [selected, year]);
 
-  useKonamiCode(() => {
+  const [nextButton, pressButton] = useKonamiCode(() => {
     if (isSpinning) {
       return;
     }
@@ -283,98 +284,101 @@ export function Wheel({
   }
 
   return (
-    <div
-      className={`wheel ${isCompact ? "wheel-compact" : "wheel-full"}`}
-      ref={wheel}
-    >
-      <svg
-        aria-label="The church year as a ring of weeks"
-        role="group"
-        viewBox={layout.viewBox}
+    <>
+      <div
+        className={`wheel ${isCompact ? "wheel-compact" : "wheel-full"}`}
+        ref={wheel}
       >
-        <g
-          aria-label="Weeks of the church year"
-          onBlur={() => onFocusChange(false)}
-          onFocus={() => onFocusChange(true)}
-          onKeyDown={handleKeyDown}
-          role="radiogroup"
+        <svg
+          aria-label="The church year as a ring of weeks"
+          role="group"
+          viewBox={layout.viewBox}
         >
-          {weeks.map(({ key, title, color, days, sunday }, i) => {
-            const isSelected = i === selected;
-            const range = formatDateRange(sunday.date, days[6].date);
-            return (
-              <path
-                aria-checked={isSelected}
-                aria-label={`${title}, ${range}, ${getColorName(color)}`}
-                className={`wheel-week fill-${color}${i === raised ? " wheel-week-raised" : ""}`}
-                d={getWedgePath(
-                  layout,
-                  i - rotation,
-                  weeks.length,
-                  i === raised
-                )}
-                key={key}
-                onClick={() => onSelect(i)}
-                ref={isSelected ? selectedWedge : undefined}
-                role="radio"
-                tabIndex={isSelected ? 0 : -1}
-              >
-                <title>{title}</title>
-              </path>
-            );
-          })}
-        </g>
-        {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: nothing in this group takes focus. */}
-        <g aria-hidden="true">
-          {dots.map(({ key, week, color, offset }) => {
-            const radius =
-              outerRadius +
-              layout.dotGap +
-              (week === raised ? layout.raise : 0);
-            const { x, y } = getPoint(center, radius, angleOf(offset));
-            return (
-              <circle
-                className={`wheel-dot fill-${color}`}
-                cx={x}
-                cy={y}
-                key={key}
-                r="4"
-              />
-            );
-          })}
-          {months.map(({ key, name, offset }) => (
-            <text
-              className="wheel-month"
-              key={key}
-              transform={getTangentTransform(
-                center,
-                outerRadius + layout.monthGap + getLift(offset),
-                angleOf(offset)
-              )}
-            >
-              {name}
-            </text>
-          ))}
-          {seasons.map(({ name, first, last }) => {
-            const { transform, anchor } = getSpokeText(
-              center,
-              innerRadius - layout.seasonGap,
-              angleOf((first + last) / 2)
-            );
-            return (
+          <g
+            aria-label="Weeks of the church year"
+            onBlur={() => onFocusChange(false)}
+            onFocus={() => onFocusChange(true)}
+            onKeyDown={handleKeyDown}
+            role="radiogroup"
+          >
+            {weeks.map(({ key, title, color, days, sunday }, i) => {
+              const isSelected = i === selected;
+              const range = formatDateRange(sunday.date, days[6].date);
+              return (
+                <path
+                  aria-checked={isSelected}
+                  aria-label={`${title}, ${range}, ${getColorName(color)}`}
+                  className={`wheel-week fill-${color}${i === raised ? " wheel-week-raised" : ""}`}
+                  d={getWedgePath(
+                    layout,
+                    i - rotation,
+                    weeks.length,
+                    i === raised
+                  )}
+                  key={key}
+                  onClick={() => onSelect(i)}
+                  ref={isSelected ? selectedWedge : undefined}
+                  role="radio"
+                  tabIndex={isSelected ? 0 : -1}
+                >
+                  <title>{title}</title>
+                </path>
+              );
+            })}
+          </g>
+          {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: nothing in this group takes focus. */}
+          <g aria-hidden="true">
+            {dots.map(({ key, week, color, offset }) => {
+              const radius =
+                outerRadius +
+                layout.dotGap +
+                (week === raised ? layout.raise : 0);
+              const { x, y } = getPoint(center, radius, angleOf(offset));
+              return (
+                <circle
+                  className={`wheel-dot fill-${color}`}
+                  cx={x}
+                  cy={y}
+                  key={key}
+                  r="4"
+                />
+              );
+            })}
+            {months.map(({ key, name, offset }) => (
               <text
-                className="wheel-season"
-                key={`${name}-${first}`}
-                textAnchor={anchor}
-                transform={transform}
+                className="wheel-month"
+                key={key}
+                transform={getTangentTransform(
+                  center,
+                  outerRadius + layout.monthGap + getLift(offset),
+                  angleOf(offset)
+                )}
               >
                 {name}
               </text>
-            );
-          })}
-        </g>
-      </svg>
-      <div className="wheel-center">{children}</div>
-    </div>
+            ))}
+            {seasons.map(({ name, first, last }) => {
+              const { transform, anchor } = getSpokeText(
+                center,
+                innerRadius - layout.seasonGap,
+                angleOf((first + last) / 2)
+              );
+              return (
+                <text
+                  className="wheel-season"
+                  key={`${name}-${first}`}
+                  textAnchor={anchor}
+                  transform={transform}
+                >
+                  {name}
+                </text>
+              );
+            })}
+          </g>
+        </svg>
+        <div className="wheel-center">{children}</div>
+      </div>
+      {nextButton && <KonamiButtons next={nextButton} onPress={pressButton} />}
+    </>
   );
 }
