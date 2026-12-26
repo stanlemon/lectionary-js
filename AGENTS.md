@@ -78,6 +78,7 @@ The library is the primary artifact. Key pieces:
 - **`churchWeeks.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
 - **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Every cell gives all of the day's readings and its commemoration. Compact layouts show a tappable grid and a panel for the selected day.
 - **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings.
+- **`useKonamiCode.ts`** — The Konami code, which spins the wheel to a random week: arrow keys, then B and A, or only the eight swipes on a touch screen. The swipes also scroll the page, so its listeners stay passive.
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
 - **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.

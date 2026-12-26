@@ -813,7 +813,7 @@ body:has(.church-year) {
   cursor: pointer;
 }
 
-.wheel-week[aria-checked="true"],
+.wheel-week-raised,
 .hero-arc-selected {
   stroke: var(--gold);
   stroke-width: 4;
