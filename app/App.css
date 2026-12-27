@@ -110,6 +110,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 dl,
 dd,
@@ -152,7 +153,8 @@ button:focus-visible {
 
 /* These take focus from a script or the skip link, not from the Tab key. */
 main:focus,
-h1:focus {
+h1:focus,
+.week-propers:focus {
   outline: none;
 }
 
@@ -421,7 +423,7 @@ h1:focus {
   text-decoration: underline;
 }
 
-/* The wheel's page is navy all the way down. */
+/* The wheel's page is navy, down to the week's propers. */
 body:has(.church-year) {
   --header: var(--wheel-page);
 
@@ -429,6 +431,7 @@ body:has(.church-year) {
 }
 
 .church-year + .site-footer {
+  padding-top: 24px;
   padding-bottom: 24px;
   color: var(--navy-muted);
 }
@@ -781,6 +784,12 @@ body:has(.church-year) {
 
 .church-year {
   display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.church-year-week {
+  display: flex;
   flex-grow: 1;
   align-items: center;
   gap: 32px;
@@ -981,6 +990,23 @@ body:has(.church-year) {
   font-weight: 600;
 }
 
+.propers-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -12px 0;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--navy-outline);
+  text-underline-offset: 4px;
+}
+
+.propers-link:hover {
+  text-decoration-color: currentColor;
+}
+
 .week-day {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
@@ -1026,6 +1052,19 @@ body:has(.church-year) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* In dark mode the wheel's page has the same color as this one. */
+.week-propers {
+  border-top: 1px solid var(--navy-line);
+  background: var(--page);
+  color: var(--ink);
+}
+
+.week-propers .day-content > h2 {
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1.05;
 }
 
 /* Day --------------------------------------------------------------------- */
@@ -1193,8 +1232,7 @@ body:has(.church-year) {
   background: var(--card);
 }
 
-.reading-card h2,
-.reading-card h3 {
+.reading-card :is(h2, h3, h4) {
   font-size: 19px;
   font-weight: 500;
 }
@@ -1248,8 +1286,7 @@ body:has(.church-year) {
   max-width: 33em;
 }
 
-.proper-section h2,
-.proper-section h3 {
+.proper-section :is(h2, h3, h4) {
   font-size: 28px;
   font-weight: 400;
   line-height: 1.15;
@@ -1288,7 +1325,7 @@ body:has(.church-year) {
   border-top: 1px solid var(--link-line);
 }
 
-.other-observance > h2 {
+.other-observance-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1299,7 +1336,7 @@ body:has(.church-year) {
   line-height: 1.05;
 }
 
-.other-observance > h2 .color-label {
+.other-observance-title .color-label {
   font-size: 20px;
   font-weight: 600;
 }
@@ -1379,7 +1416,7 @@ body:has(.church-year) {
     font-size: 26px;
   }
 
-  .church-year {
+  .church-year-week {
     padding-right: 24px;
     padding-left: 24px;
   }
@@ -1437,8 +1474,9 @@ body:has(.church-year) {
     padding: 0;
   }
 
-  .church-year {
+  .church-year-week {
     flex-direction: column;
+    flex-grow: 0;
     align-items: stretch;
     gap: 0;
     padding: 0;
@@ -1756,7 +1794,12 @@ body:has(.church-year) {
     gap: 24px;
   }
 
-  .other-observance > h2 {
+  .week-propers .day-content {
+    padding-top: 28px;
+  }
+
+  .week-propers .day-content > h2,
+  .other-observance-title {
     font-size: 34px;
   }
 }

@@ -77,9 +77,10 @@ The library is the primary artifact. Key pieces:
 - **`liturgicalDay.ts`** — The model that every view reads days through: titles, color, observances in order of precedence, and readings. Change how a day is described here, not in a view, so that the views keep agreeing.
 - **`churchWeeks.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
 - **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Every cell gives all of the day's readings and its commemoration. Compact layouts show a tappable grid and a panel for the selected day.
-- **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings.
+- **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings and above its Sunday's full propers.
 - **`useKonamiCode.ts` / `KonamiButtons.tsx`** — The Konami code, which spins the wheel to a random week: arrow keys, then B and A, or eight swipes on a touch screen, which bring up buttons for B and A. The swipes also scroll the page, so its listeners stay passive.
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
+- **`DayPropers.tsx`** — All of a day's readings and propers, shared by the single-day page and the church year.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
 - **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.
 - **`SiteHeader.tsx`** — Skip link, site name, view tabs, lectionary switch, color mode button, and footer.
@@ -163,7 +164,7 @@ When adding or changing any color, background, border, or outline:
 1. **Use the custom properties** at the top of `App.css`. Write a color that differs between the modes once, as `light-dark(light, dark)`. The build converts it for browsers without that function.
 2. **Liturgical colors come in three strengths.** `cloth-*` with `cloth-full` (Sundays and festivals) or `cloth-tint` (weekdays) colors the calendar and panel, and `fill-*` / `stroke-*` colors the wheel, logo, and dots on navy. All seven colors need all three.
 3. **White and black need an edge.** White cloth has gold edges, and in dark mode it is ivory with dark text. White dots on pale and black dots on navy have an outline.
-4. **The header, hero, and wheel stay navy in both modes.** Text on them must not use the page's ink color.
+4. **The header, hero, and wheel stay navy in both modes.** The propers below the wheel use the page's colors. Text on the navy areas must not use the page's ink color.
 5. **Never show a color without its name.** Every colored cell, wedge and dot names its liturgical color in text, visible or `visually-hidden`. In contrast themes (`forced-colors`), selection must not rely on backgrounds or shadows.
 6. **No default link blue.** Links use the ink color with a soft underline.
 

@@ -8,6 +8,7 @@ import {
   getChurchYear,
   getSunday,
 } from "./churchWeeks";
+import { DayPropers } from "./DayPropers";
 import {
   addDays,
   formatDateKey,
@@ -114,12 +115,32 @@ function WeekSummary({
           )
         )}
       </dl>
+      <a className="propers-link" href="#propers">
+        Full propers
+      </a>
       <ol className="week-days">
         {week.days.slice(1).map((day) => (
           <WeekdayRow day={day} key={day.key} />
         ))}
       </ol>
     </>
+  );
+}
+
+/** Everything that the Sunday's own page has, below the wheel. */
+function WeekPropers({ week: { sunday, title } }: { week: ChurchWeek }) {
+  return (
+    <section
+      aria-labelledby="propers-heading"
+      className="week-propers"
+      id="propers"
+      tabIndex={-1}
+    >
+      <div className="day-content">
+        <h2 id="propers-heading">Propers for {title}</h2>
+        <DayPropers day={sunday} level={3} />
+      </div>
+    </section>
   );
 }
 
@@ -191,28 +212,31 @@ export default function ChurchYear({ date }: { date: Date }) {
 
   return (
     <main className="church-year" id="main" tabIndex={-1}>
-      <Wheel
-        isCompact={isCompact}
-        onFocusChange={setIsOnWheel}
-        onSelect={(index) => select(addDays(sunday, (index - selected) * 7))}
-        selected={selected}
-        year={year}
-      >
-        <div
-          className={`wheel-center-season${week.season.length > 7 ? " wheel-center-long" : ""}`}
+      <div className="church-year-week">
+        <Wheel
+          isCompact={isCompact}
+          onFocusChange={setIsOnWheel}
+          onSelect={(index) => select(addDays(sunday, (index - selected) * 7))}
+          selected={selected}
+          year={year}
         >
-          {week.season}
-        </div>
-        <div className="wheel-center-range">
-          {formatDateRange(week.sunday.date, week.days[6].date)}
-        </div>
-      </Wheel>
-      <section aria-label="Selected week" className="week-panel">
-        {isCompact && buttons}
-        {/* On the wheel, the focused week already gives its name. */}
-        <WeekSummary isAnnounced={!isOnWheel} week={week} />
-        {!isCompact && buttons}
-      </section>
+          <div
+            className={`wheel-center-season${week.season.length > 7 ? " wheel-center-long" : ""}`}
+          >
+            {week.season}
+          </div>
+          <div className="wheel-center-range">
+            {formatDateRange(week.sunday.date, week.days[6].date)}
+          </div>
+        </Wheel>
+        <section aria-label="Selected week" className="week-panel">
+          {isCompact && buttons}
+          {/* On the wheel, the focused week already gives its name. */}
+          <WeekSummary isAnnounced={!isOnWheel} week={week} />
+          {!isCompact && buttons}
+        </section>
+      </div>
+      <WeekPropers week={week} />
     </main>
   );
 }
