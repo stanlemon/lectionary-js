@@ -83,6 +83,45 @@ describe("ChurchYear", () => {
     );
   });
 
+  it("shows the selected Sunday's full propers", async () => {
+    renderYear("/2026/12/20/");
+    const getPropers = (title: string) =>
+      within(screen.getByRole("region", { name: `Propers for ${title}` }));
+    const propers = getPropers("Rorate coeli");
+    for (const name of ["Gospel", "Collect", "Introit", "Daily readings"]) {
+      expect(propers.getByRole("heading", { level: 3, name })).toBeVisible();
+    }
+    expect(propers.getAllByRole("link", { name: /^Read ESV/ })).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "Full propers" })).toHaveAttribute(
+      "href",
+      "#propers"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    await expectWeek("2026/12/27", "Sunday after Christmas");
+    const next = getPropers("Sunday after Christmas");
+    // St. John's day falls on this Sunday.
+    expect(
+      next.getByRole("heading", { level: 3, name: /^St\. John/ })
+    ).toBeVisible();
+    expect(
+      next.getAllByRole("heading", { level: 4, name: "Gospel" })
+    ).toHaveLength(1);
+  });
+
+  it("shows the daily readings for a Sunday without propers", async () => {
+    renderYear("/2027/01/03/");
+    fireEvent.click(screen.getByRole("button", { name: "3 year" }));
+    const propers = within(
+      await screen.findByRole("region", {
+        name: "Propers for Second Sunday after Christmas",
+      })
+    );
+    expect(
+      propers.getByRole("heading", { level: 3, name: "First reading" })
+    ).toBeVisible();
+  });
+
   it("selects the week that is clicked", async () => {
     renderYear("/2026/12/20/");
     fireEvent.click(screen.getByRole("radio", { name: /^Palmarum/ }));
