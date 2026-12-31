@@ -78,8 +78,9 @@ The library is the primary artifact. Key pieces:
 - **`churchWeeks.ts`** — The weeks and seasons from one Advent 1 to the next (52 or 53 weeks).
 - **`Calendar.tsx`** — Monthly view: weeks as bands of altar cloth with a wide Sunday column, built from `CalendarBuilder`. Every cell gives all of the day's readings and its commemoration. Compact layouts show a tappable grid and a panel for the selected day.
 - **`ChurchYear.tsx` / `Wheel.tsx` / `wheelGeometry.ts`** — The church year as an SVG wheel of weeks, beside the selected week's readings and above its Sunday's full propers.
-- **`SpinIcon.tsx`** — The small wheel on the control that spins to a random week. On the church year it is a button that calls the `spin` handle of `Wheel`. On a day it is a link that opens the church year with `SPIN_ON_OPEN` as its history state, which starts the spin there.
+- **`spin.ts` / `SpinIcon.tsx`** — The button that spins to a random week of the church year, on the church year and on each day. `Wheel` and `HeroArcs` each have a `spin` handle for it.
 - **`Day.tsx`** — Single-day page: week strip, readings, and all propers, with precedence-aware primary, secondary, and daily sections.
+- **`HeroArcs.tsx`** — The pieces of the wheel beside or above a day's title, which turn when the day spins to another week.
 - **`DayPropers.tsx`** — All of a day's readings and propers, shared by the single-day page and the church year.
 - **`ProperText.tsx`** — Renders the small set of markup found in the datasets (`<i>`, `<b>`, `<br />`, `&nbsp;`) as React elements.
 - **`RouteChange.tsx`** — What happens between views: focus moves to the new heading if the followed link is gone, days start at the top, and a static page's tags are dropped.

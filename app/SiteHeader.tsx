@@ -134,7 +134,9 @@ export function SiteHeader() {
   const view = getCurrentView(location);
 
   return (
-    <header className="site-header">
+    <header
+      className={`site-header${view === "year" ? " site-header-year" : ""}`}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>

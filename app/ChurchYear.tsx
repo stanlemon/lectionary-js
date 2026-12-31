@@ -31,9 +31,6 @@ import { SpinIcon } from "./SpinIcon";
 import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
 import { Wheel, type WheelHandle } from "./Wheel";
 
-/** History state for a link that opens the church year with a spin. */
-export const SPIN_ON_OPEN = "spin-on-open";
-
 function WeekdayRow({ day }: { day: LiturgicalDay }) {
   const [primary, ...others] = day.observances;
   const title = primary ? getListTitle(primary) : day.commemoration;
@@ -217,14 +214,6 @@ export default function ChurchYear({ date }: { date: Date }) {
   useEffect(() => {
     document.title = getChurchYearPageTitle(adventYear);
   }, [adventYear]);
-
-  useEffect(() => {
-    if (window.history.state === SPIN_ON_OPEN) {
-      // Coming back to this page later should not spin again.
-      window.history.replaceState(null, "");
-      wheel.current?.spin();
-    }
-  }, []);
 
   function select(next: Date) {
     navigate(`/church-year/${formatDatePath(next)}/`, { replace: true });

@@ -14,6 +14,7 @@ import {
 import type { ChurchYear } from "./churchWeeks";
 import { formatDateRange, formatMonthName } from "./dateFormatting";
 import { getColorName } from "./liturgicalDay";
+import { animate, getRandomWeek, SPIN_DURATION, SPIN_ROUNDS } from "./spin";
 import { prefersReducedMotion } from "./useMediaQuery";
 import {
   getPassingWeek,
@@ -70,9 +71,6 @@ const COMPACT_LAYOUT: WheelLayout = {
 };
 
 const TURN_DURATION = 500;
-const SPIN_DURATION = 6000;
-/** How many times a spin goes all the way round before it slows to a week. */
-const SPIN_ROUNDS = 4;
 const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const KEY_STEPS: Record<string, number> = {
@@ -81,29 +79,6 @@ const KEY_STEPS: Record<string, number> = {
   ArrowRight: 1,
   ArrowDown: 1,
 };
-
-/** Draw what is left of a movement, from 1 to 0. Returns a way to stop it. */
-function animate(
-  duration: number,
-  draw: (remaining: number) => void,
-  onEnd?: () => void
-): () => void {
-  let startedAt: number | null = null;
-  let frame = 0;
-  const step = (now: number) => {
-    startedAt ??= now;
-    const progress = Math.min(1, (now - startedAt) / duration);
-    draw((1 - progress) ** 3);
-    if (progress < 1) {
-      frame = requestAnimationFrame(step);
-    } else {
-      onEnd?.();
-    }
-  };
-  draw(1);
-  frame = requestAnimationFrame(step);
-  return () => cancelAnimationFrame(frame);
-}
 
 /**
  * Follow the selected week, turning the wheel there instead of jumping. A spin
@@ -258,9 +233,7 @@ export function Wheel({
     if (isSpinning) {
       return;
     }
-    // Any week but the selected one.
-    const steps = 1 + Math.floor(Math.random() * (weeks.length - 1));
-    const target = (selected + steps) % weeks.length;
+    const target = getRandomWeek(selected, weeks.length);
     // The button can be in view without the wheel.
     wheel.current?.scrollIntoView?.({ block: "nearest" });
     spinTo(target, () => {

@@ -428,10 +428,13 @@ h1:focus,
   text-decoration: underline;
 }
 
-/* The wheel's page is navy, down to the week's propers. */
-body:has(.church-year) {
-  --header: var(--wheel-page);
-
+/*
+ * The wheel's page is navy, down to the week's propers. Its own elements paint
+ * that, not the body, which Safari can leave navy after the reader moves on.
+ */
+.site-header-year,
+.church-year,
+.church-year + .site-footer {
   background: var(--wheel-page);
 }
 
@@ -1017,6 +1020,11 @@ body:has(.church-year) {
   gap: 10px;
 }
 
+.week-buttons .pill {
+  padding: 0 10px;
+  font-size: 16px;
+}
+
 .week-buttons .icon-button {
   flex-shrink: 0;
   width: 46px;
@@ -1402,11 +1410,6 @@ body:has(.church-year) {
 
   .week-panel h1 {
     font-size: 52px;
-  }
-
-  .week-buttons .pill {
-    padding: 0 10px;
-    font-size: 16px;
   }
 
   .hero {

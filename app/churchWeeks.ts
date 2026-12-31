@@ -128,18 +128,26 @@ function getSeasons(weeks: ChurchWeek[]): Season[] {
   return seasons;
 }
 
+/** The Sundays from one Advent 1 up to the next. */
+export function getChurchYearSundays(adventYear: number): Date[] {
+  const nextAdvent = getAdvent(adventYear + 1).getTime();
+  const sundays: Date[] = [];
+  let sunday = getAdvent(adventYear);
+  while (sunday.getTime() < nextAdvent) {
+    sundays.push(sunday);
+    sunday = addDays(sunday, 7);
+  }
+  return sundays;
+}
+
 /** Every week from one Advent 1 up to the next, which is 52 or 53 weeks. */
 export function getChurchYear(
   loader: AppLoader,
   type: LectionaryType,
   adventYear: number
 ): ChurchYear {
-  const nextAdvent = getAdvent(adventYear + 1).getTime();
-  const weeks: ChurchWeek[] = [];
-  let sunday = getAdvent(adventYear);
-  while (sunday.getTime() < nextAdvent) {
-    weeks.push(getWeek(loader, type, sunday));
-    sunday = addDays(sunday, 7);
-  }
+  const weeks = getChurchYearSundays(adventYear).map((sunday) =>
+    getWeek(loader, type, sunday)
+  );
   return { adventYear, weeks, seasons: getSeasons(weeks) };
 }
