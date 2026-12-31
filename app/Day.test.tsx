@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 
+import { App } from "./App";
 import Day from "./Day";
 import { LectionaryProvider } from "./LectionaryContext";
 
@@ -146,4 +147,88 @@ describe("Day", () => {
       ).toBeVisible();
     }
   );
+
+  describe("the spin button", () => {
+    const PATH = "/2026/12/23/";
+    // Ten weeks on from Advent 4.
+    const TARGET = "/2027/02/28/";
+
+    const advance = (time: number) =>
+      act(() => vi.advanceTimersByTimeAsync(time));
+
+    function openDay({ reducedMotion = false } = {}) {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: reducedMotion && query.includes("reduced-motion"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      window.history.replaceState(null, "", PATH);
+      const { container } = render(<App />);
+      const getArc = () =>
+        [...container.querySelectorAll(".hero-arc-side path")].map((path) => [
+          path.getAttribute("class"),
+          path.getAttribute("d"),
+        ]);
+      return { container, getArc };
+    }
+
+    function clickSpin() {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Spin to a random week" })
+      );
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(Math, "random").mockReturnValue(9.5 / 51);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      window.history.replaceState(null, "", "/");
+    });
+
+    it("turns the arc, then opens another Sunday", async () => {
+      const { container, getArc } = openDay();
+      const before = getArc();
+      clickSpin();
+      await advance(3000);
+      expect(window.location.pathname).toBe(PATH);
+      expect(getArc()).not.toEqual(before);
+      expect(
+        container.querySelectorAll(".hero-arc-side .hero-arc-selected")
+      ).toHaveLength(1);
+
+      // Another click does not start the spin again.
+      clickSpin();
+      await advance(4000);
+      expect(window.location.pathname).toBe(TARGET);
+      expect(getTitle()).toHaveTextContent("Oculi");
+      expect(getArc()).toHaveLength(before.length);
+      expect(getArc().map(([, shape]) => shape)).toEqual(
+        before.map(([, shape]) => shape)
+      );
+    });
+
+    it("stops for a day that is opened during the spin", async () => {
+      openDay();
+      clickSpin();
+      await advance(1000);
+      fireEvent.click(screen.getByRole("link", { name: "Next week" }));
+      await advance(8000);
+      expect(window.location.pathname).toBe("/2026/12/30/");
+
+      clickSpin();
+      await advance(7000);
+      expect(window.location.pathname).toBe("/2027/03/07/");
+    });
+
+    it("opens another Sunday at once with reduced motion", async () => {
+      openDay({ reducedMotion: true });
+      clickSpin();
+      await advance(0);
+      expect(window.location.pathname).toBe(TARGET);
+    });
+  });
 });

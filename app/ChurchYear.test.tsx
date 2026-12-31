@@ -280,20 +280,6 @@ describe("ChurchYear", () => {
         expect(window.location.pathname).toBe("/church-year/2026/12/27/");
         expect(getSelectedWeek()).toHaveClass("wheel-week-raised");
       });
-
-      it("spins once when opened from a day", async () => {
-        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-        window.history.replaceState(null, "", "/2026/12/23/");
-        render(<App />);
-        fireEvent.click(
-          screen.getByRole("link", { name: "Spin to a random week" })
-        );
-        await advance(3000);
-        expect(window.location.pathname).toBe(PATH);
-        expect(window.history.state).toBeNull();
-        await advance(4000);
-        expect(window.location.pathname).toBe("/church-year/2027/02/28/");
-      });
     });
   });
 });

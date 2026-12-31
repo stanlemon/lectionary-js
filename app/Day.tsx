@@ -1,11 +1,15 @@
-import { useEffect } from "react";
-import { Link } from "wouter";
+import { type Ref, useEffect, useRef } from "react";
+import { Link, useLocation } from "wouter";
 
 import { createLocalDate, isSameDay } from "../lib/date";
 import { ChevronIcon } from "./ChevronIcon";
-import { SPIN_ON_OPEN } from "./ChurchYear";
 import { ColorDot } from "./ColorDot";
-import { getSunday, getWeekDays } from "./churchWeeks";
+import {
+  getAdventYear,
+  getChurchYearSundays,
+  getSunday,
+  getWeekDays,
+} from "./churchWeeks";
 import { DayPropers } from "./DayPropers";
 import {
   addDays,
@@ -14,6 +18,7 @@ import {
   formatFullDate,
   formatShortWeekdayName,
 } from "./dateFormatting";
+import { HeroArcs, type HeroArcsHandle } from "./HeroArcs";
 import { type AppLoader, useLectionary } from "./LectionaryContext";
 import {
   getBriefTitle,
@@ -25,83 +30,7 @@ import {
 } from "./liturgicalDay";
 import { getDayPageTitle } from "./pageInfo";
 import { SpinIcon } from "./SpinIcon";
-import { getWedgePath, type WheelShape } from "./wheelGeometry";
-
-type Arc = {
-  className: string;
-  viewBox: string;
-  transform: string;
-  shape: WheelShape;
-  /** How many weeks to show on each side of the selected one. */
-  reach: number;
-};
-
-/** Pieces of the church year wheel, beside or above the day's title. */
-const ARCS: Arc[] = [
-  {
-    className: "hero-arc hero-arc-side",
-    viewBox: "0 0 330 340",
-    transform: "translate(-140 170)",
-    shape: {
-      center: 0,
-      innerRadius: 320,
-      outerRadius: 400,
-      raise: 26,
-      inset: 8,
-      selectedAngle: 0,
-      direction: 1,
-    },
-    reach: 3,
-  },
-  {
-    className: "hero-arc hero-arc-top",
-    viewBox: "0 0 740 110",
-    transform: "translate(370 -240)",
-    shape: {
-      center: 0,
-      innerRadius: 272,
-      outerRadius: 322,
-      raise: 16,
-      inset: 8,
-      selectedAngle: 90,
-      direction: -1,
-    },
-    reach: 9,
-  },
-];
-
-const WEEKS_IN_RING = 52;
-
-function HeroArc({
-  arc: { className, viewBox, transform, shape, reach },
-  loader,
-  sunday,
-}: {
-  arc: Arc;
-  loader: AppLoader;
-  sunday: Date;
-}) {
-  const offsets = Array.from({ length: reach * 2 + 1 }, (_, i) => i - reach);
-  return (
-    <svg aria-hidden="true" className={className} viewBox={viewBox}>
-      <g transform={transform}>
-        {offsets.map((offset) => {
-          const { color } = getLiturgicalDay(
-            loader,
-            addDays(sunday, offset * 7)
-          );
-          return (
-            <path
-              className={`fill-${color}${offset === 0 ? " hero-arc-selected" : ""}`}
-              d={getWedgePath(shape, offset, WEEKS_IN_RING, offset === 0)}
-              key={offset}
-            />
-          );
-        })}
-      </g>
-    </svg>
-  );
-}
+import { getRandomWeek } from "./spin";
 
 function getTitleSize(title: string): string {
   if (title.length > 34) {
@@ -110,24 +39,24 @@ function getTitleSize(title: string): string {
   return title.length > 16 ? "hero-title-medium" : "hero-title-large";
 }
 
-function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
+function Hero({
+  day,
+  loader,
+  arcs,
+}: {
+  day: LiturgicalDay;
+  loader: AppLoader;
+  arcs: Ref<HeroArcsHandle>;
+}) {
   const [primary, ...others] = day.observances;
   const heading = getHeading(day);
   const headingDetail = getHeadingDetail(day);
   const commemoration = primary ? null : day.commemoration;
   const detail = headingDetail ?? commemoration;
-  const sunday = getSunday(day.date);
 
   return (
     <div className="hero">
-      {ARCS.map((arc) => (
-        <HeroArc
-          arc={arc}
-          key={arc.className}
-          loader={loader}
-          sunday={sunday}
-        />
-      ))}
+      <HeroArcs day={day} loader={loader} ref={arcs} />
       <div aria-atomic="true" aria-live="polite">
         <time className="hero-date" dateTime={day.key}>
           {formatFullDate(day.date)}
@@ -153,21 +82,29 @@ function Hero({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
   );
 }
 
-function WeekStrip({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
+function WeekStrip({
+  day,
+  loader,
+  onSpin,
+}: {
+  day: LiturgicalDay;
+  loader: AppLoader;
+  onSpin: () => void;
+}) {
   const days = getWeekDays(loader, getSunday(day.date));
   return (
     <div className="week-strip">
       <div className="week-strip-heading">
         <span>{formatDateRange(days[0].date, days[6].date)}</span>
         <span className="week-strip-controls">
-          <Link
+          <button
             className="icon-button"
-            state={SPIN_ON_OPEN}
+            onClick={onSpin}
             title="Spin to a random week"
-            to={`/church-year/${formatDatePath(days[0].date)}/`}
+            type="button"
           >
             <SpinIcon />
-          </Link>
+          </button>
           <Link
             aria-label="Previous week"
             className="icon-button"
@@ -222,16 +159,28 @@ export default function Day({
   const { loader } = useLectionary();
   const day = getLiturgicalDay(loader, createLocalDate(year, month, dayProp));
   const title = getDayPageTitle(day);
+  const [, navigate] = useLocation();
+  const arcs = useRef<HeroArcsHandle>(null);
 
   useEffect(() => {
     document.title = title;
   }, [title]);
 
+  function spin() {
+    const sunday = getSunday(day.date);
+    const sundays = getChurchYearSundays(getAdventYear(sunday));
+    const selected = sundays.findIndex((date) => isSameDay(date, sunday));
+    const target = getRandomWeek(selected, sundays.length);
+    arcs.current?.spin(target - selected, () =>
+      navigate(`/${formatDatePath(sundays[target])}/`)
+    );
+  }
+
   return (
     <main className="day" id="main" tabIndex={-1}>
-      <Hero day={day} loader={loader} />
+      <Hero arcs={arcs} day={day} loader={loader} />
       <div className="day-content">
-        <WeekStrip day={day} loader={loader} />
+        <WeekStrip day={day} loader={loader} onSpin={spin} />
         <DayPropers day={day} level={2} />
       </div>
     </main>
