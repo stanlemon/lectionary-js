@@ -3,6 +3,7 @@ import { Link } from "wouter";
 
 import { createLocalDate, isSameDay } from "../lib/date";
 import { ChevronIcon } from "./ChevronIcon";
+import { SPIN_ON_OPEN } from "./ChurchYear";
 import { ColorDot } from "./ColorDot";
 import { getSunday, getWeekDays } from "./churchWeeks";
 import { DayPropers } from "./DayPropers";
@@ -23,6 +24,7 @@ import {
   type LiturgicalDay,
 } from "./liturgicalDay";
 import { getDayPageTitle } from "./pageInfo";
+import { SpinIcon } from "./SpinIcon";
 import { getWedgePath, type WheelShape } from "./wheelGeometry";
 
 type Arc = {
@@ -157,7 +159,15 @@ function WeekStrip({ day, loader }: { day: LiturgicalDay; loader: AppLoader }) {
     <div className="week-strip">
       <div className="week-strip-heading">
         <span>{formatDateRange(days[0].date, days[6].date)}</span>
-        <span>
+        <span className="week-strip-controls">
+          <Link
+            className="icon-button"
+            state={SPIN_ON_OPEN}
+            title="Spin to a random week"
+            to={`/church-year/${formatDatePath(days[0].date)}/`}
+          >
+            <SpinIcon />
+          </Link>
           <Link
             aria-label="Previous week"
             className="icon-button"

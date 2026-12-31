@@ -215,48 +215,13 @@ describe("ChurchYear", () => {
     expect(getSelectedWeek()).toHaveAttribute("d", place);
   });
 
-  describe("the Konami code", () => {
-    const SWIPES = "up up down down left right left right".split(" ");
-    const KEYS = [
-      ..."Up Up Down Down Left Right Left Right"
-        .split(" ")
-        .map((direction) => `Arrow${direction}`),
-      "b",
-      "a",
-    ];
+  describe("the spin button", () => {
     const PATH = "/church-year/2026/12/20/";
-    const ENDS: Record<string, [x: number, y: number]> = {
-      up: [105, 20],
-      down: [95, 180],
-      left: [20, 105],
-      right: [180, 95],
-      tap: [102, 101],
-    };
 
-    function pressAll(keys: string[]) {
-      for (const key of keys) {
-        fireEvent.keyDown(document.body, { key });
-      }
-    }
-
-    function swipe(names: string[]) {
-      for (const name of names) {
-        const [clientX, clientY] = ENDS[name];
-        const start = { identifier: 0, clientX: 100, clientY: 100 };
-        const end = { identifier: 0, clientX, clientY };
-        fireEvent.touchStart(document.body, {
-          touches: [{ ...start, target: document.body }],
-        });
-        fireEvent.touchEnd(document.body, {
-          changedTouches: [{ ...end, target: document.body }],
-        });
-      }
-    }
-
-    function tap(...names: string[]) {
-      for (const name of names) {
-        fireEvent.click(screen.getByRole("button", { name }));
-      }
+    function clickSpin() {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Spin to a random week" })
+      );
     }
 
     beforeEach(() => {
@@ -268,62 +233,10 @@ describe("ChurchYear", () => {
       vi.restoreAllMocks();
     });
 
-    it.each([
-      ["keys", () => pressAll(KEYS)],
-      ["keys after a false start", () => pressAll(["ArrowUp", ...KEYS])],
-      [
-        "swipes and buttons",
-        () => {
-          swipe(SWIPES);
-          tap("B", "A");
-        },
-      ],
-      [
-        "a tap between the swipes and A too early",
-        () => {
-          swipe(["up", "tap", ...SWIPES]);
-          tap("A", "B", "A");
-        },
-      ],
-    ])("opens another week with %s", async (_, enter) => {
+    it("opens another week at once with reduced motion", async () => {
       renderYear("/2026/12/20/");
-      enter();
+      clickSpin();
       await expectWeek("2027/02/28", "Oculi");
-    });
-
-    it("ignores other keys and swipes", () => {
-      renderYear("/2026/12/20/");
-      pressAll([...KEYS.slice(0, 5), "x", ...KEYS.slice(5)]);
-      swipe([...SWIPES.slice(0, 5), "up", ...SWIPES.slice(5)]);
-      expect(window.location.pathname).toBe(PATH);
-    });
-
-    it("shows the buttons only between the swipes and the spin", () => {
-      renderYear("/2026/12/20/");
-      const getButton = (name: string) =>
-        screen.queryByRole("button", { name });
-      swipe(SWIPES.slice(0, 7));
-      expect(getButton("B")).toBeNull();
-      swipe(["right"]);
-      expect(getButton("A")).toBeVisible();
-      tap("B");
-      expect(getButton("B")).toHaveAttribute("aria-pressed", "true");
-      expect(window.location.pathname).toBe(PATH);
-      swipe(["down"]);
-      expect(getButton("B")).toBeNull();
-
-      swipe(SWIPES);
-      tap("B", "A");
-      expect(getButton("A")).toBeNull();
-    });
-
-    it("keeps the swipes from reloading the page only while needed", () => {
-      renderYear("/2026/12/20/");
-      const { style } = document.documentElement;
-      swipe(SWIPES.slice(0, 2));
-      expect(style.overscrollBehavior).toBe("contain");
-      swipe(["left"]);
-      expect(style.overscrollBehavior).toBe("");
     });
 
     describe("with motion", () => {
@@ -340,7 +253,7 @@ describe("ChurchYear", () => {
         await advance(1000);
         const place = getSelectedWeek().getAttribute("d");
         getSelectedWeek().focus();
-        pressAll(KEYS);
+        clickSpin();
         await advance(3000);
         expect(window.location.pathname).toBe(PATH);
         expect(getSelectedWeek()).not.toHaveAttribute("d", place);
@@ -348,6 +261,8 @@ describe("ChurchYear", () => {
           1
         );
 
+        // Another click does not start the spin again.
+        clickSpin();
         await advance(4000);
         expect(window.location.pathname).toBe("/church-year/2027/02/28/");
         expect(getSelectedWeek()).toHaveAttribute("d", place);
@@ -358,12 +273,26 @@ describe("ChurchYear", () => {
       it("stops for a week that is selected during the spin", async () => {
         renderYear("/2026/12/20/");
         await advance(1000);
-        pressAll(KEYS);
+        clickSpin();
         await advance(1000);
         fireEvent.click(screen.getByRole("button", { name: "Next week" }));
         await advance(8000);
         expect(window.location.pathname).toBe("/church-year/2026/12/27/");
         expect(getSelectedWeek()).toHaveClass("wheel-week-raised");
+      });
+
+      it("spins once when opened from a day", async () => {
+        vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+        window.history.replaceState(null, "", "/2026/12/23/");
+        render(<App />);
+        fireEvent.click(
+          screen.getByRole("link", { name: "Spin to a random week" })
+        );
+        await advance(3000);
+        expect(window.location.pathname).toBe(PATH);
+        expect(window.history.state).toBeNull();
+        await advance(4000);
+        expect(window.location.pathname).toBe("/church-year/2027/02/28/");
       });
     });
   });

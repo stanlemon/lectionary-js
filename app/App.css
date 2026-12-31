@@ -211,6 +211,11 @@ h1:focus,
   height: 44px;
 }
 
+.spin-icon {
+  width: 30px;
+  height: 30px;
+}
+
 .detail {
   color: var(--gold);
   font-weight: 600;
@@ -892,48 +897,6 @@ body:has(.church-year) {
   text-wrap: balance;
 }
 
-/* Over the page, because the swipes before them may have scrolled it. */
-.konami-buttons {
-  position: fixed;
-  right: 0;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  left: 0;
-  z-index: 1;
-  display: flex;
-  gap: 28px;
-  justify-content: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  pointer-events: none;
-}
-
-.konami-buttons button {
-  width: 76px;
-  height: 76px;
-  border: 4px solid var(--gold);
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
-  color: var(--navy);
-  font: inherit;
-  font-size: 32px;
-  font-weight: 700;
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.konami-buttons button[aria-pressed="true"] {
-  background: var(--navy);
-  color: var(--gold);
-}
-
-.konami-buttons button:focus-visible {
-  outline-color: #ffffff;
-}
-
 .week-panel {
   display: flex;
   flex: 1 1 0;
@@ -1054,6 +1017,18 @@ body:has(.church-year) {
   gap: 10px;
 }
 
+.week-buttons .icon-button {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid var(--navy-outline);
+  border-radius: 50%;
+}
+
+.week-buttons .icon-button:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
 /* In dark mode the wheel's page has the same color as this one. */
 .week-propers {
   border-top: 1px solid var(--navy-line);
@@ -1158,6 +1133,10 @@ body:has(.church-year) {
   justify-content: space-between;
   font-size: 20px;
   font-weight: 600;
+}
+
+.week-strip-controls {
+  display: flex;
 }
 
 .week-strip nav {
@@ -1426,7 +1405,7 @@ body:has(.church-year) {
   }
 
   .week-buttons .pill {
-    padding: 0 12px;
+    padding: 0 10px;
     font-size: 16px;
   }
 
@@ -1831,6 +1810,14 @@ body:has(.church-year) {
     padding: 0 6px;
   }
 
+  .week-buttons {
+    gap: 6px;
+  }
+
+  .week-buttons .pill {
+    padding: 0 8px;
+  }
+
   .wheel-center {
     right: 30px;
     left: 30px;
@@ -1849,8 +1836,7 @@ body:has(.church-year) {
 @media (forced-colors: active) {
   .lectionary-switch button[aria-pressed="true"],
   .week-strip nav a[aria-current],
-  .compact-week .cloth[aria-pressed="true"],
-  .konami-buttons button[aria-pressed="true"] {
+  .compact-week .cloth[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

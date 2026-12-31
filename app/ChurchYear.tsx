@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 import { ColorDot } from "./ColorDot";
@@ -27,8 +27,12 @@ import {
 } from "./liturgicalDay";
 import { getChurchYearPageTitle } from "./pageInfo";
 import { Reference } from "./Reference";
+import { SpinIcon } from "./SpinIcon";
 import { COMPACT_LAYOUT, useMediaQuery } from "./useMediaQuery";
-import { Wheel } from "./Wheel";
+import { Wheel, type WheelHandle } from "./Wheel";
+
+/** History state for a link that opens the church year with a spin. */
+export const SPIN_ON_OPEN = "spin-on-open";
 
 function WeekdayRow({ day }: { day: LiturgicalDay }) {
   const [primary, ...others] = day.observances;
@@ -148,10 +152,12 @@ function WeekButtons({
   isCompact,
   onTurn,
   onToday,
+  onSpin,
 }: {
   isCompact: boolean;
   onTurn: (weeks: number) => void;
   onToday: () => void;
+  onSpin: () => void;
 }) {
   const buttons = [
     { name: "Previous", onClick: () => onTurn(-1) },
@@ -169,9 +175,22 @@ function WeekButtons({
       {isCompact && name !== "This" ? name : `${name} week`}
     </button>
   ));
+  const spin = (
+    <button
+      className="icon-button"
+      key="Spin"
+      onClick={onSpin}
+      title="Spin to a random week"
+      type="button"
+    >
+      <SpinIcon />
+    </button>
+  );
   return (
     <div className="week-buttons">
-      {isCompact ? [previous, thisWeek, next] : [previous, next, thisWeek]}
+      {isCompact
+        ? [previous, thisWeek, spin, next]
+        : [previous, next, thisWeek, spin]}
     </div>
   );
 }
@@ -181,6 +200,7 @@ export default function ChurchYear({ date }: { date: Date }) {
   const [, navigate] = useLocation();
   const isCompact = useMediaQuery(COMPACT_LAYOUT);
   const [isOnWheel, setIsOnWheel] = useState(false);
+  const wheel = useRef<WheelHandle>(null);
   useRememberView(YEAR_VIEW);
 
   const sunday = getSunday(date);
@@ -198,6 +218,14 @@ export default function ChurchYear({ date }: { date: Date }) {
     document.title = getChurchYearPageTitle(adventYear);
   }, [adventYear]);
 
+  useEffect(() => {
+    if (window.history.state === SPIN_ON_OPEN) {
+      // Coming back to this page later should not spin again.
+      window.history.replaceState(null, "");
+      wheel.current?.spin();
+    }
+  }, []);
+
   function select(next: Date) {
     navigate(`/church-year/${formatDatePath(next)}/`, { replace: true });
   }
@@ -205,6 +233,7 @@ export default function ChurchYear({ date }: { date: Date }) {
   const buttons = (
     <WeekButtons
       isCompact={isCompact}
+      onSpin={() => wheel.current?.spin()}
       onToday={() => select(getSunday(new Date()))}
       onTurn={(weeks) => select(addDays(sunday, weeks * 7))}
     />
@@ -217,6 +246,7 @@ export default function ChurchYear({ date }: { date: Date }) {
           isCompact={isCompact}
           onFocusChange={setIsOnWheel}
           onSelect={(index) => select(addDays(sunday, (index - selected) * 7))}
+          ref={wheel}
           selected={selected}
           year={year}
         >
