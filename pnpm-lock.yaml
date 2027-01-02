@@ -202,8 +202,8 @@ importers:
         specifier: 2.6.12
         version: 2.6.12
       '@fontsource-variable/ysabeau-office':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.2
+        version: 6.0.2
       '@testing-library/jest-dom':
         specifier: 8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
@@ -350,8 +350,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/ysabeau-office@5.3.1':
-    resolution: {integrity: sha512-e29UGn+ZQblGFaZYQPMtODObQ7p3EsNAm2x3B9lQ/8XDM3QbP0rYRfLlXLrv572XeplMxAE6AKEqL7ar/T5oHQ==}
+  '@fontsource-variable/ysabeau-office@6.0.2':
+    resolution: {integrity: sha512-f2DqPQ6mKw1fGyV3QW6InkBQNGNF5aVzAzPRnpgNVPFDwBbVhMbkiRvy5gnEuA0CdTijZjJVA0pOu3L13C7kVQ==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -1235,7 +1235,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/ysabeau-office@5.3.1': {}
+  '@fontsource-variable/ysabeau-office@6.0.2': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
